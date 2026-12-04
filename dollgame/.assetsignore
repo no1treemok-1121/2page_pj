@@ -3,3 +3,4 @@ README.md
 .assetsignore
 .wrangler
 node_modules
+tools

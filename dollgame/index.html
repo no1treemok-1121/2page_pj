@@ -364,8 +364,8 @@ function openParent() {
 <small>사진은 이 기기 안에서만 쓰고, 서버로 보내지 않아요.</small>
 ${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중 (누르면 인형 얼굴)' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">사진 지우기</button></div>
 <div class="row"><label>크기 <input type="range" id="pzoom" min="70" max="220" value="${S.zoom}"></label><label>좌우 <input type="range" id="pox" min="-40" max="40" value="${S.ox}"></label><label>상하 <input type="range" id="poy" min="-40" max="40" value="${S.oy}"></label></div>` : ''}
-<div class="row"><input id="giftkey" placeholder="🎁 선물 링크(또는 열쇠)를 여기에 붙여 넣기" autocomplete="off"><button class="pbtn" data-act="giftgo">🎁 선물 열기</button></div>
-<small>카카오톡 안에서 열면 링크 뒤쪽이 잘릴 수 있어요. 그럴 땐 링크 전체를 여기에 붙여 넣으세요.</small>
+<div class="row"><input id="giftkey" placeholder="🎁 선물 암호를 입력하세요" autocomplete="off"><button class="pbtn" data-act="giftgo">🎁 선물 열기</button></div>
+<small>선물 암호를 입력하고 '선물 열기'를 누르면 아이 얼굴이 기본 얼굴이 돼요. (선물 링크를 붙여 넣어도 돼요)</small>
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
 <div class="row"><button class="pbtn" data-act="stars0">⭐ 별 0개로</button></div>
@@ -388,28 +388,32 @@ function loadPhoto(file) {
 }
 function toast(t) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), 3200); }
 // 🎁 선물 링크(주소 뒤 #gift=열쇠)를 열면 잠겨 있던 얼굴(face.enc)을 풀어서 이 기기의 기본 얼굴로 저장. 열쇠는 서버로 안 가고, 풀고 나면 주소창에서 지움
-// 열쇠로 face.enc를 풀어서 얼굴로 씀. 성공하면 true
-async function unlockFace(keyText) {
+// 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 300000번 → AES-256-GCM)
+const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+async function unlockFace(pass) {
   try {
     const buf = new Uint8Array(await (await fetch('face.enc')).arrayBuffer());
-    const raw = Uint8Array.from(atob(keyText.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
-    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+    if (buf[0] !== 2) return false;
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 300000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
     const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
     await new Promise((ok, no) => { const img = new Image(); img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); ok(); }; img.onerror = no; img.src = url; });
     S.tab = 'hat'; drawPanel(); toast('🎁 선물이 도착했어요!'); speak('선물이 도착했어요!');
     return true;
   } catch (e) { return false; }
 }
-// 선물 링크(주소 뒤 #gift=열쇠)로 열면 자동으로 풀고, 주소창에서 열쇠를 지움. 열쇠가 있는데 안 맞으면 알려 줌
+// 선물 링크(주소 뒤 #gift=암호)로 열면 자동으로 풀고, 주소창에서 암호를 지움. 안 맞으면 알려 줌
 async function openGift() {
-  const m = /[#&]gift=([\w-]+)/.exec(location.hash); if (!m) return;
-  const ok = await unlockFace(m[1]);
+  const m = /[#&]gift=([^&]+)/.exec(location.hash); if (!m) return;
+  let pass = m[1]; try { pass = decodeURIComponent(pass); } catch (e) { /* 그대로 */ }
+  toast('🎁 선물을 여는 중…');
+  const ok = await unlockFace(pass);
   history.replaceState(null, '', location.pathname + location.search);
-  if (!ok) toast('🎁 열쇠가 맞지 않아요. 링크를 다시 확인해 주세요');
+  if (!ok) toast('🎁 암호가 맞지 않아요. 다시 확인해 주세요');
 }
-// 링크가 잘려서 열쇠가 안 넘어온 경우: 부모님 메뉴에 링크(또는 열쇠)를 붙여 넣어서 풀기
-function parseGiftKey(t) { const m = /gift=([\w-]+)/.exec(t) || /([\w-]{40,})/.exec(t); return m ? m[1] : ''; }
+// 링크 전체를 붙여 넣어도, 암호만 입력해도 됨
+function parseGiftKey(t) { const m = /gift=([^&\s]+)/.exec(t); if (!m) return t; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
 function save() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 -10 240 510" width="720" height="1530"><defs>${DEFS}</defs><rect x="30" y="-10" width="240" height="510" fill="#ffc4da"/><g filter="url(#st)">${dollSVG()}</g></svg>`;
   const img = new Image();
@@ -430,7 +434,7 @@ function act(a) {
     case 'sound': S.sound = !S.sound; persist(); openParent(); break;
     case 'stars0': S.stars = 0; persist(); drawMission(); openParent(); break;
     case 'save': save(); break;
-    case 'giftgo': { const k = parseGiftKey(($('giftkey').value || '').trim()); closeModal(); if (!k) { toast('🎁 링크나 열쇠를 붙여 넣어 주세요'); break; } unlockFace(k).then(ok => { if (!ok) toast('🎁 열쇠가 맞지 않아요. 링크를 다시 확인해 주세요'); }); break; }
+    case 'giftgo': { const k = parseGiftKey(($('giftkey').value || '').trim()); closeModal(); if (!k) { toast('🎁 선물 암호를 입력해 주세요'); break; } toast('🎁 선물을 여는 중…'); unlockFace(k).then(ok => { if (!ok) toast('🎁 암호가 맞지 않아요. 다시 확인해 주세요'); }); break; }
   }
 }
 
