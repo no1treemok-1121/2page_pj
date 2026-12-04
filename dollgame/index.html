@@ -277,12 +277,16 @@ function installPack(buf) {
     ITEMS.push(it); BY[it.id] = it;
   });
   LONGP.push('x_b_jeans', 'x_b_cargo', 'x_b_legg');
+  // 예전 그림 크로스백(귀여운 고래 셋)도 선물 그림 모드에서 쓸 수 있게 몸 크기에 맞춰 옮김
+  const vc = BY.g_cross;
+  if (vc) { const it = { cat: 'bag', id: 'x_v_cross', name: '꼬마 크로스백', color: 'pink', svg: `<g transform="matrix(1.9 0 0 1.75 -130 -66)">${vc.svg}</g>`, sheet: { vec: vc.svg } }; ITEMS.push(it); BY[it.id] = it; }
 }
 // 모드가 바뀌면 입고 있던 옷 중 다른 모드 것은 벗김
 function fixWorn() { Object.keys(S.worn).forEach(c => { const id = S.worn[c]; if (id && (!BY[id] || !!BY[id].sheet !== shOn())) S.worn[c] = null; }); if (shOn() && MISSIONS[S.mi] && MISSIONS[S.mi].dots === '#cdbbff') S.mi = 0; }
 async function loadStoredPack() {
   try { const buf = await idb('readonly', st => st.get('pack')); if (!buf) return; installPack(buf); if (S.sheetOn === undefined) S.sheetOn = true; Object.keys(WORN_SAVED).forEach(c => { if (WORN_SAVED[c] && BY[WORN_SAVED[c]] && !S.worn[c]) S.worn[c] = WORN_SAVED[c]; }); fixWorn(); all(false); } catch (e) { /* 저장된 게 없으면 기본 그림 */ }
 }
+// 그리는 순서: 인형 → 잠옷 → 원피스/바지 → 신발 → 상의 → 겉옷(자켓) → 가방 → 모자.  겉옷은 가방만 빼고 항상 제일 바깥
 const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''); return SH.doll + (W.bottom || W.dress ? '' : SH.pjb) + (W.top || W.dress ? '' : SH.pjt) + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + g(W.hat); };
 const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 const WORN0 = () => ({ hat: null, top: null, dress: null, bottom: null, outer: null, shoes: null, bag: null });
@@ -366,7 +370,7 @@ function drawDoll(animate) {
   $('dg').innerHTML = dollSVG();
   if (animate) { const st = $('stage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
 }
-const tileSVG = (cat, it) => it.sheet ? `<svg viewBox="0 0 ${it.sheet.w} ${it.sheet.h}"><image href="${it.sheet.url}" width="${it.sheet.w}" height="${it.sheet.h}"/></svg>` : `<svg viewBox="${VIEW[cat]}"><g filter="url(#st)">${it.svg}</g></svg>`;
+const tileSVG = (cat, it) => it.sheet && it.sheet.vec ? `<svg viewBox="${VIEW.bag}"><g filter="url(#st)">${it.sheet.vec}</g></svg>` : it.sheet ? `<svg viewBox="0 0 ${it.sheet.w} ${it.sheet.h}"><image href="${it.sheet.url}" width="${it.sheet.w}" height="${it.sheet.h}"/></svg>` : `<svg viewBox="${VIEW[cat]}"><g filter="url(#st)">${it.svg}</g></svg>`;
 function drawPanel() {
   const vis = CATS.filter(c => !(c.k === 'look' && (shOn() || (S.photoOn && S.photo)))); if (!vis.some(c => c.k === S.tab)) S.tab = 'hat';
   $('tabs').innerHTML = vis.map(c => `<button class="tab ${S.tab === c.k ? 'on' : ''}" data-tab="${c.k}"><span class="em">${c.e}</span>${c.n}</button>`).join('');
@@ -429,7 +433,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '10';
+const VERSION = '11';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
