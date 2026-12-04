@@ -37,6 +37,35 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .gform button{font-size:22px;font-weight:900;padding:14px;border:0;border-radius:22px;color:#fff;background:linear-gradient(90deg,#ff5c98,#b46cff);box-shadow:0 6px 0 #d0408a;font-family:inherit}
 .gform button:active{transform:translateY(3px);box-shadow:0 3px 0 #d0408a}
 .gerr{min-height:22px;margin-top:10px;font-size:15px;font-weight:800;color:#e0245e}
+.fab{position:absolute;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.88);font-size:23px;z-index:4;box-shadow:0 3px 8px rgba(200,80,130,.3);padding:0}
+.fab:active{transform:scale(.92)}
+.fab i{position:absolute;right:-5px;top:-5px;min-width:22px;height:22px;border-radius:11px;background:#ff5c98;color:#fff;font-style:normal;font-size:12px;font-weight:900;line-height:22px;text-align:center;padding:0 3px}
+.fab.rdy{animation:wig 1s infinite;background:#fff3a8}
+@keyframes wig{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(6deg)}}
+.stage[data-bg=snow]{background-image:linear-gradient(#8fc3f3,#eaf5ff 70%,#fff);background-size:auto}
+.stage[data-bg=sea]{background-image:linear-gradient(#7fe0f0,#2f9fd8);background-size:auto}
+.stage[data-bg=cake]{background-image:linear-gradient(#fff0f6,#ffd9e8 60%,#ffc2a8);background-size:auto}
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fx span{position:absolute;top:-30px;font-size:22px;animation:fall linear infinite}
+.fx.up span{top:auto;bottom:-30px;animation-name:rise}
+@keyframes fall{to{transform:translateY(560px) rotate(40deg)}}
+@keyframes rise{to{transform:translateY(-560px)}}
+.stk{position:absolute;font-size:42px;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none;transform:translate(-50%,-50%);line-height:1}
+#doll.dance{animation:dance 1.8s}
+@keyframes dance{0%{transform:rotate(0)}10%{transform:translateY(-22px) rotate(-8deg)}20%{transform:rotate(8deg)}30%{transform:translateY(-22px) rotate(-8deg)}40%{transform:rotate(8deg)}55%{transform:translateY(-10px) rotate(360deg)}75%{transform:translateY(-22px) rotate(-6deg)}90%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.sgrid button{border:0;background:#fff0f6;border-radius:16px;font-size:34px;padding:8px 0;position:relative}
+.sgrid button.lk{filter:grayscale(1);opacity:.35}
+.letter{text-align:left;font-size:18px;line-height:1.75;font-weight:700;color:#7a3a56;background:#fff8e6;border:3px dashed #ffc46b;border-radius:18px;padding:16px;margin:6px 0 10px}
+.letter b{display:block;font-size:22px;color:#ff5c98;margin-bottom:6px}
+.albg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.albg div{position:relative;background:#ffd9e8;border-radius:14px;overflow:hidden}
+.albg img{width:100%;display:block}
+.albg .x{position:absolute;right:2px;top:2px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.9);font-size:13px}
+.bigbox{font-size:90px;display:block;margin:8px auto;border:0;background:none}
+.bigbox.shk{animation:wig .6s infinite}
+.rew{font-size:96px;animation:yay2 .9s}
+@keyframes yay2{0%{transform:scale(.2) rotate(-40deg);opacity:0}60%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:scale(1)}}
 .lock{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.55);font-size:20px;opacity:.65;z-index:4}
 .lock.key{left:58px;font-size:22px;opacity:.9;background:rgba(255,236,150,.8)}
 @keyframes hold{from{box-shadow:0 0 0 0 #ff5c98 inset;background:#fff}to{box-shadow:0 0 0 24px #ff5c98 inset;background:#fff}}
@@ -104,9 +133,13 @@ input{-webkit-user-select:text;user-select:text}
   <div class="stage" id="stage">
     <div class="lace"></div>
     <div class="mission" id="mission"></div>
-    <span class="deco" style="left:12px;top:100px">💗</span>
-    <span class="deco" style="right:14px;top:160px">💗</span>
-    <span class="deco" style="right:12px;bottom:70px">✨</span>
+    <div class="fx" id="fx"></div>
+    <div id="stks"></div>
+    <button class="fab" id="bLetter" style="left:8px;top:96px" aria-label="편지">💌</button>
+    <button class="fab" id="bBg" style="left:8px;top:150px" aria-label="배경">🏰</button>
+    <button class="fab" id="bStk" style="left:8px;top:204px" aria-label="스티커">⭐</button>
+    <button class="fab" id="bBox" style="right:8px;top:96px" aria-label="선물 상자">🎁<i id="boxN">0/2</i></button>
+    <button class="fab" id="bAlb" style="right:8px;top:150px" aria-label="앨범">📸</button>
     <button class="lock" id="lock" aria-label="부모님 메뉴">🔒</button>
     <div class="dollwrap"><svg id="doll" viewBox="44 0 212 496"><g id="dg" filter="url(#st)"></g></svg></div>
   </div>
@@ -464,7 +497,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '13';
+const VERSION = '14';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
@@ -573,6 +606,100 @@ $('rand').onclick = () => {
 let WORN_SAVED = Object.assign({}, S.worn);
 Object.keys(S.worn).forEach(c => { if (S.worn[c] && !BY[S.worn[c]]) S.worn[c] = null; }); // 선물 그림 옷은 그림을 불러온 뒤에 다시 입혀짐
 drawDoll(false); drawPanel(); drawMission(); openGift(); loadStoredPack();
+
+// ===================== 주은성 선물 기능: 말하기·선물 상자·배경·스티커·앨범·춤·편지 =====================
+const NAME = '은성';
+const PRAISE = ['은성이한테 딱이야!', '와, 예쁘다!', '정말 멋져요!', '잘 어울려요!', '귀여워요!', '반짝반짝해요!'];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const BASIC_STK = ['❤️', '⭐', '🌸', '🦈', '🎀', '✨', '🐥', '🎄'];
+const SPECIAL_STK = ['🦄', '🧁', '🎠', '🌈', '👑', '💎', '🦋', '🍭'];
+const BOX_NEED = 2;
+const BGS = [{ id: 'pink', n: '🎀 분홍 방' }, { id: 'snow', n: '❄️ 눈 내리는 마을', fx: ['❄️', '❄️', '✨'] }, { id: 'sea', n: '🐳 바닷속', fx: ['🫧', '🐠', '🫧', '🐟'], up: 1 }, { id: 'cake', n: '🍰 케이크 나라', fx: ['🍓', '🍬', '🍒', '🧁'] }];
+const LETTER = `<b>💌 은성이에게</b>은성아, 메리 크리스마스! 🎄<br>엄마·아빠가 은성이만을 위해 세상에 하나뿐인 인형 옷장을 만들었어요.<br>예쁜 옷을 마음껏 입혀 보고, 별도 모으고, 선물 상자도 열어 보렴.<br>은성이는 엄마·아빠의 가장 큰 선물이야.<br>사랑해, 우리 은성이! 💗`;
+const LETTER_SAY = '은성아, 메리 크리스마스! 엄마 아빠가 은성이만을 위해 인형 옷장을 만들었어요. 예쁜 옷을 마음껏 입혀 보렴. 은성이는 엄마 아빠의 가장 큰 선물이야. 사랑해, 우리 은성이!';
+S.boxOpened = S.boxOpened || 0; S.bg = S.bg || 'pink'; S.stickers = S.stickers || [];
+const boxHave = () => Math.max(0, S.stars - S.boxOpened * BOX_NEED);
+function drawFab() { const h = boxHave(); $('boxN').textContent = Math.min(h, BOX_NEED) + '/' + BOX_NEED; $('bBox').classList.toggle('rdy', h >= BOX_NEED); }
+// 별이 늘면 상자 표시도 바뀜
+{ const _dm = drawMission; drawMission = function () { _dm.apply(this, arguments); drawFab(); }; }
+// 1) 칭찬하는 말
+{ const _w = wear; wear = function (id) { const was = S.worn[BY[id].cat]; _w(id); if (was !== id) speak(`${NAME}아, ${BY[id].name}! ${pickOne(PRAISE)}`); }; }
+// 2) 선물 상자
+$('bBox').onclick = () => {
+  const h = boxHave();
+  if (h < BOX_NEED) { speak(`별을 ${BOX_NEED}개 모으면 열려요`); showModal(`<div class="big">🎁</div><div class="big">별 ${BOX_NEED}개를 모으면<br>상자가 열려요!</div><div class="big">⭐ ${h} / ${BOX_NEED}</div><div class="row"><button class="pbtn" data-act="close">알았어요</button></div>`); return; }
+  showModal(`<div class="big">선물 상자를 눌러 보세요!</div><button class="bigbox shk" id="bx">🎁</button>`); speak('선물 상자를 눌러 보세요');
+  $('bx').onclick = () => {
+    S.boxOpened++; const i = S.boxOpened - 1, e = SPECIAL_STK[i % SPECIAL_STK.length]; persist(); drawFab(); winSound();
+    showModal(`<div class="big">${i < SPECIAL_STK.length ? '새 스티커가 나왔어요!' : '또 나왔어요!'}</div><div class="rew">${e}</div><div class="row"><button class="pbtn yes" data-act="close">좋아요!</button></div>`);
+    speak(`${NAME}아, 새 스티커가 나왔어요! 와!`); burst();
+  };
+};
+// 3) 배경
+function applyBg() {
+  const st = $('stage'), fx = $('fx'), bg = BGS.find(b => b.id === S.bg) || BGS[0]; st.dataset.bg = bg.id; fx.innerHTML = ''; fx.className = 'fx' + (bg.up ? ' up' : '');
+  (bg.fx || []).forEach((e, i) => { for (let k = 0; k < 3; k++) { const sp = document.createElement('span'); sp.textContent = e; sp.style.left = Math.round(Math.random() * 92) + '%'; sp.style.animationDuration = (6 + Math.random() * 6) + 's'; sp.style.animationDelay = (-Math.random() * 10) + 's'; fx.appendChild(sp); } });
+}
+$('bBg').onclick = () => { showModal(`<h3>🏰 어디로 갈까요?</h3><div class="row">${BGS.map(b => `<button class="pbtn ${S.bg === b.id ? 'on' : ''}" data-bgpick="${b.id}">${b.n}</button>`).join('')}</div><div class="row"><button class="pbtn no" data-act="close">닫기</button></div>`); speak('어디로 갈까요?'); };
+// 4) 스티커 (손가락으로 끌어서 옮기기)
+function drawStks() {
+  const box = $('stks'); box.innerHTML = '';
+  S.stickers.forEach((t, i) => {
+    const d = document.createElement('div'); d.className = 'stk'; d.textContent = t.e; d.style.left = t.x + '%'; d.style.top = t.y + '%'; box.appendChild(d);
+    d.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); d.setPointerCapture(ev.pointerId); const r = $('stage').getBoundingClientRect();
+      const mv = e2 => { t.x = Math.max(4, Math.min(96, (e2.clientX - r.left) / r.width * 100)); t.y = Math.max(8, Math.min(96, (e2.clientY - r.top) / r.height * 100)); d.style.left = t.x + '%'; d.style.top = t.y + '%'; };
+      const up = () => { d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); persist(); }; d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+    });
+  });
+}
+$('bStk').onclick = () => {
+  const sp = Math.min(S.boxOpened, SPECIAL_STK.length);
+  showModal(`<h3>⭐ 스티커 붙이기</h3><div class="sgrid">${BASIC_STK.map(e => `<button data-stk="${e}">${e}</button>`).join('')}${SPECIAL_STK.map((e, i) => `<button class="${i < sp ? '' : 'lk'}" data-stk="${i < sp ? e : ''}">${i < sp ? e : '🔒'}</button>`).join('')}</div><small>붙인 스티커는 손가락으로 끌어서 옮겨요. 🔒는 선물 상자에서 나와요.</small><div class="row"><button class="pbtn" data-act="stkclear">🗑 스티커 다 지우기</button><button class="pbtn no" data-act="close">닫기</button></div>`);
+};
+// 5) 코디 앨범
+const ALB = 'dollgame.album';
+const albGet = () => { try { return JSON.parse(localStorage.getItem(ALB) || '[]'); } catch (e) { return []; } };
+const albSet = a => { try { localStorage.setItem(ALB, JSON.stringify(a)); return true; } catch (e) { return false; } };
+async function snapThumb() {
+  let body = dollSVG(); if (shOn()) for (const { url, b } of SH.blob) if (body.includes(url)) body = body.split(url).join(await blobToDataURL(b));
+  const vb = shOn() ? '-10 -80 345 840' : '30 -10 240 510', [x, y, w, h] = vb.split(' ').map(Number), W = 240, H = Math.round(W * h / w);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${W}" height="${H}"><defs>${DEFS}</defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffc4da"/><g${shOn() ? '' : ' filter="url(#st)"'}>${body}</g></svg>`;
+  return new Promise(ok => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#ffc4da'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0); ok(c.toDataURL('image/jpeg', .8)); }; img.onerror = () => ok(null); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+}
+function openAlbum() {
+  const a = albGet();
+  showModal(`<h3>📸 내 코디 앨범</h3><div class="row"><button class="pbtn on" data-act="albsave">➕ 지금 코디 저장하기</button></div>${a.length ? `<div class="albg">${a.map((e, i) => `<div><img data-alb="${i}" src="${e.img}" alt="코디 ${i + 1}"><button class="x" data-albdel="${i}">✖</button></div>`).join('')}</div><small>사진을 누르면 그 옷을 다시 입어요.</small>` : '<small>아직 비어 있어요. 마음에 드는 코디를 저장해 보세요!</small>'}<div class="row"><button class="pbtn no" data-act="close">닫기</button></div>`);
+}
+$('bAlb').onclick = openAlbum;
+// 6) 인형 누르면 춤
+$('doll').addEventListener('click', () => {
+  const d = $('doll'); if (d.classList.contains('dance')) return; d.classList.add('dance'); setTimeout(() => d.classList.remove('dance'), 1900);
+  [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .18, i * .2, 'triangle', .14)); burst(); speak(pickOne([`${NAME}아 안녕!`, '같이 춤춰요!', '우와 신난다!', '랄랄라 즐거워요!']));
+});
+// 7) 엄마·아빠 편지
+function openLetter(first) {
+  showModal(`<div class="letter">${LETTER}</div><div class="row"><button class="pbtn yes" data-act="${first ? 'letterok' : 'close'}">💗 고마워요</button></div>`); speak(LETTER_SAY);
+}
+$('bLetter').onclick = () => openLetter(false);
+function maybeLetter() { if (shOn() && !S.letterSeen) openLetter(true); }
+{ const _uf = unlockFace; unlockFace = async function (p) { const r = await _uf(p); if (r.ok) setTimeout(maybeLetter, 1400); return r; }; }
+// 눌림 처리
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return; let b;
+  if ((b = t.closest('[data-bgpick]'))) { S.bg = b.dataset.bgpick; persist(); applyBg(); closeModal(); popSound(); speak(BGS.find(x => x.id === S.bg).n.slice(2)); }
+  else if ((b = t.closest('[data-stk]'))) { const em = b.dataset.stk; if (!em) { speak('선물 상자에서 나와요'); return; } S.stickers.push({ e: em, x: 30 + Math.random() * 40, y: 40 + Math.random() * 30 }); if (S.stickers.length > 30) S.stickers.shift(); persist(); drawStks(); closeModal(); popSound(); }
+  else if ((b = t.closest('[data-alb]'))) { const en = albGet()[+b.dataset.alb]; if (en) { S.worn = Object.assign(WORN0(), en.worn); fixWorn(); closeModal(); all(true); popSound(); speak('다시 입었어요!'); } }
+  else if ((b = t.closest('[data-albdel]'))) { const a = albGet(); a.splice(+b.dataset.albdel, 1); albSet(a); openAlbum(); }
+  else if ((b = t.closest('[data-act]'))) {
+    const k = b.dataset.act;
+    if (k === 'stkclear') { S.stickers = []; persist(); drawStks(); closeModal(); }
+    else if (k === 'letterok') { S.letterSeen = true; persist(); closeModal(); try { speechSynthesis.cancel(); } catch (x) {} }
+    else if (k === 'albsave') { b.disabled = true; snapThumb().then(img => { if (!img) { toast('저장하지 못했어요'); return; } const a = albGet(); a.unshift({ img, worn: Object.assign({}, S.worn) }); if (a.length > 12) a.length = 12; albSet(a); winSound(); speak('저장했어요!'); openAlbum(); }); }
+  }
+});
+applyBg(); drawStks(); drawFab();
+setTimeout(maybeLetter, 1800);
 </script>
 </body>
 </html>
