@@ -57,7 +57,7 @@
 
 ## 인형 옷입히기 (별개 사이트)
 - 4~6세용 옷입히기 게임. 폴더 `dollgame/`(index.html 한 파일 + 잠긴 얼굴 `face.enc`), 마을과 **완전히 따로** 배포: Cloudflare Workers 프로젝트 `doll-game` (루트 폴더 `dollgame`, 빌드 명령 없음, 배포 명령 `npx wrangler deploy`), 주소 https://doll-game.no1treemok.workers.dev . 마을 빌드(`npm run build`)에는 안 들어감. 자세한 설명은 `dollgame/README.md`.
-- 아이 얼굴은 저장소가 공개라서 원본을 절대 올리지 말 것: `face.enc`는 AES-256-GCM으로 잠근 파일이고, 열쇠가 든 '선물 링크'(`/#gift=열쇠`)를 아이 기기에서 한 번 열면 풀림. 열쇠는 저장소·문서에 쓰지 말 것(사용자에게만 전달).
+- 아이 얼굴은 저장소가 공개라서 원본을 절대 올리지 말 것: `face.enc`는 사용자가 정한 암호로 잠근 파일(PBKDF2 60만 번 → AES-256-GCM). 아이 기기에서 부모님 메뉴(🔒 꾹)에 암호를 입력하거나 `/#gift=암호` 링크를 열면 풀림. 암호는 저장소·문서·커밋 메시지에 쓰지 말 것(사용자 대화에만). 암호 바꾸기: `node dollgame/tools/lock-face.mjs 사진 "암호"` (10글자 미만은 거절).
 - 이 게임은 마을 회귀 테스트·FEATURES.md 대상이 아님(자체 README만 관리).
 
 ## 남은 일
