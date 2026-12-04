@@ -250,6 +250,40 @@ add('outer', 'o_jacket_m', '하늘 마스코트 재킷', 'blue', both(`<path d="
 // ===================== 상태 =====================
 const CATS = [{ k: 'look', n: '머리', e: '💇' }, { k: 'hat', n: '모자', e: '🎀' }, { k: 'top', n: '상의', e: '👕' }, { k: 'dress', n: '원피스', e: '👗' }, { k: 'bottom', n: '하의', e: '👖' }, { k: 'outer', n: '겉옷', e: '🧥' }, { k: 'shoes', n: '신발', e: '👟' }, { k: 'bag', n: '가방', e: '👜' }];
 const VIEW = { hat: '74 14 152 96', top: '76 160 148 152', dress: '62 160 176 236', bottom: '96 284 108 180', outer: '74 160 152 160', shoes: '96 440 108 50', bag: '56 170 188 190', look: '56 20 188 250' };
+
+// ===================== 선물 그림 (잠긴 pack.enc: 직접 그린 인형·옷 그림) =====================
+// pack = [4바이트 머리글 길이][머리글 JSON][PNG들...]. 풀면 이 기기(IndexedDB)에 저장해 두고 다음부터 그대로 씀
+let SH = null;
+const SHCOLOR = { h_y: 'yellow', h_p: 'pink', h_b: 'blue', t_hood: 'yellow', t_tee: 'pink', t_sweat: 'cream', d_sailor: 'blue', d_onesie: 'yellow', d_pina: 'blue', d_tulle: 'pink', o_jacket: 'blue', o_cardi: 'cream', o_vest: 'pink', b_shorts: 'yellow', b_jeans: 'blue', b_cargo: 'pink', b_legg: 'cream', b_skirt: 'yellow', s_y: 'yellow', s_p: 'pink', s_b: 'blue', s_boots: 'yellow', g_pack: 'yellow', g_cross: 'pink' };
+const shOn = () => !!(SH && S.sheetOn);
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const q = indexedDB.open('dollgame', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('pack');
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => { const r = fn(q.result.transaction('pack', mode).objectStore('pack')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); };
+});
+function installPack(buf) {
+  const u8 = new Uint8Array(buf), n = new DataView(buf).getUint32(0), head = JSON.parse(new TextDecoder().decode(u8.slice(4, 4 + n))), base = 4 + n;
+  if (SH) Object.values(SH.url).forEach(u => URL.revokeObjectURL(u));
+  for (let i = ITEMS.length - 1; i >= 0; i--) if (ITEMS[i].sheet) { delete BY[ITEMS[i].id]; ITEMS.splice(i, 1); }
+  SH = { url: {}, blob: {} };
+  head.items.forEach(m => {
+    const b = new Blob([u8.slice(base + m.off, base + m.off + m.len)], { type: 'image/png' }), url = URL.createObjectURL(b);
+    SH.blob[m.id] = b; SH.url[m.id] = url;
+    const img = `<image href="${url}" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}"/>`;
+    if (m.cat === 'doll') { SH.doll = img; return; }
+    const it = { cat: m.cat, id: 'x_' + m.id, name: m.name, color: SHCOLOR[m.id] || 'cream', svg: img, sheet: { url, w: m.w, h: m.h } };
+    ITEMS.push(it); BY[it.id] = it;
+  });
+  LONGP.push('x_b_jeans', 'x_b_cargo', 'x_b_legg');
+}
+// 모드가 바뀌면 입고 있던 옷 중 다른 모드 것은 벗김
+function fixWorn() { Object.keys(S.worn).forEach(c => { const id = S.worn[c]; if (id && (!BY[id] || !!BY[id].sheet !== shOn())) S.worn[c] = null; }); if (shOn() && MISSIONS[S.mi] && MISSIONS[S.mi].dots === '#cdbbff') S.mi = 0; }
+async function loadStoredPack() {
+  try { const buf = await idb('readonly', st => st.get('pack')); if (!buf) return; installPack(buf); if (S.sheetOn === undefined) S.sheetOn = true; Object.keys(WORN_SAVED).forEach(c => { if (WORN_SAVED[c] && BY[WORN_SAVED[c]] && !S.worn[c]) S.worn[c] = WORN_SAVED[c]; }); fixWorn(); all(false); } catch (e) { /* 저장된 게 없으면 기본 그림 */ }
+}
+const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''), back = W.bag === 'x_g_pack'; return (back ? g(W.bag) : '') + SH.doll + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + (back ? '' : g(W.bag)) + g(W.hat); };
+const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 const WORN0 = () => ({ hat: null, top: null, dress: null, bottom: null, outer: null, shoes: null, bag: null });
 const KEY = 'dollgame.v1';
 let S = { photo: null, photoOn: false, photoSkin: null, zoom: 100, ox: 0, oy: 0, skin: 1, hairColor: 0, hairStyle: 'braid', worn: WORN0(), mi: 0, stars: 0, done: false, tab: 'hat', voice: true, sound: true };
@@ -306,7 +340,7 @@ function burst() {
 }
 function nextMission() {
   let n = S.mi;
-  for (let i = 0; i < MISSIONS.length; i++) { n = (n + 1) % MISSIONS.length; if (!MISSIONS[n].need(S).every(Boolean)) break; } // 이미 맞춰진 미션은 건너뜀
+  for (let i = 0; i < MISSIONS.length; i++) { n = (n + 1) % MISSIONS.length; if (shOn() && MISSIONS[n].dots === '#cdbbff') continue; if (!MISSIONS[n].need(S).every(Boolean)) break; } // 이미 맞춰진 미션은 건너뜀
   S.mi = n; S.done = false; persist(); drawMission(); speak(MISSIONS[n].say);
 }
 function celebrate() {
@@ -321,17 +355,19 @@ function checkMission() {
 
 // ===================== 그리기 =====================
 function dollSVG() {
+  if (shOn()) return sheetDoll();
   const usePhoto = S.photoOn && S.photo, sk = usePhoto && S.photoSkin ? S.photoSkin : SKINS[S.skin], hc = HCOL[S.hairColor], [hb, hf] = usePhoto ? ['', ''] : hairParts(S.hairStyle, hc), W = S.worn, g = id => (id ? BY[id].svg : '');
   return hb + body(sk) + (!W.top && !W.dress ? CAMI : '') + (!W.bottom && !W.dress ? SHORTS : '')
     + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + head(sk, hc) + hf + ((W.dress && BY[W.dress].over) || '') + g(W.hat);
 }
 function drawDoll(animate) {
+  const sh = shOn(); $('doll').setAttribute('viewBox', sh ? '-10 -80 345 840' : '44 0 212 496'); sh ? $('dg').removeAttribute('filter') : $('dg').setAttribute('filter', 'url(#st)');
   $('dg').innerHTML = dollSVG();
   if (animate) { const st = $('stage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
 }
-const tileSVG = (cat, it) => `<svg viewBox="${VIEW[cat]}"><g filter="url(#st)">${it.svg}</g></svg>`;
+const tileSVG = (cat, it) => it.sheet ? `<svg viewBox="0 0 ${it.sheet.w} ${it.sheet.h}"><image href="${it.sheet.url}" width="${it.sheet.w}" height="${it.sheet.h}"/></svg>` : `<svg viewBox="${VIEW[cat]}"><g filter="url(#st)">${it.svg}</g></svg>`;
 function drawPanel() {
-  const vis = CATS.filter(c => !(c.k === 'look' && S.photoOn && S.photo)); if (!vis.some(c => c.k === S.tab)) S.tab = 'hat';
+  const vis = CATS.filter(c => !(c.k === 'look' && (shOn() || (S.photoOn && S.photo)))); if (!vis.some(c => c.k === S.tab)) S.tab = 'hat';
   $('tabs').innerHTML = vis.map(c => `<button class="tab ${S.tab === c.k ? 'on' : ''}" data-tab="${c.k}"><span class="em">${c.e}</span>${c.n}</button>`).join('');
   const grid = $('grid');
   if (S.tab === 'look') {
@@ -343,7 +379,7 @@ function drawPanel() {
       + `<div class="sec">머리색</div><div class="dots">${HCOL.map((c, i) => `<button class="dot ${S.hairColor === i ? 'on' : ''}" data-hc="${i}" style="background:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>`
       + `<div class="sec">피부색</div><div class="dots">${SKINS.map((c, i) => `<button class="dot ${S.skin === i ? 'on' : ''}" data-sk="${i}" style="background:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>`;
   } else {
-    grid.innerHTML = ITEMS.filter(i => i.cat === S.tab).map(it => `<button class="tile ${S.worn[it.cat] === it.id ? 'on' : ''}" data-id="${it.id}">${tileSVG(it.cat, it)}<span>${it.name}</span></button>`).join('');
+    grid.innerHTML = ITEMS.filter(i => i.cat === S.tab && !!i.sheet === shOn()).map(it => `<button class="tile ${S.worn[it.cat] === it.id ? 'on' : ''}" data-id="${it.id}">${tileSVG(it.cat, it)}<span>${it.name}</span></button>`).join('');
   }
 }
 function wear(id) {
@@ -366,6 +402,7 @@ ${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data
 <div class="row"><label>크기 <input type="range" id="pzoom" min="70" max="220" value="${S.zoom}"></label><label>좌우 <input type="range" id="pox" min="-40" max="40" value="${S.ox}"></label><label>상하 <input type="range" id="poy" min="-40" max="40" value="${S.oy}"></label></div>` : ''}
 <div class="row"><input id="giftkey" placeholder="🎁 선물 암호를 입력하세요" autocomplete="off"><button class="pbtn" data-act="giftgo">🎁 선물 열기</button></div>
 <small>선물 암호를 입력하고 '선물 열기'를 누르면 아이 얼굴이 기본 얼굴이 돼요. (선물 링크를 붙여 넣어도 돼요)</small>
+${SH ? `<div class="row"><button class="pbtn ${S.sheetOn ? 'on' : ''}" data-act="sheet">${S.sheetOn ? '✔ 선물 그림 쓰는 중 (누르면 기본 그림)' : '🎁 선물 그림 쓰기'}</button></div>` : ''}
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
 <div class="row"><button class="pbtn" data-act="stars0">⭐ 별 0개로</button></div>
@@ -391,24 +428,32 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '5';
+const VERSION = '6';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
+async function decFile(name, pass, why) {
+  why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
+  const buf = new Uint8Array(await res.arrayBuffer());
+  why.v = 'format'; if (buf[0] !== 2) throw 0;
+  why.v = 'derive';
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  why.v = 'decrypt'; return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
+}
 async function unlockFace(pass) {
-  let why = 'start';
+  const why = { v: 'start' };
   try {
-    if (!(window.crypto && crypto.subtle)) { why = 'secure'; throw 0; }
-    why = 'fetch'; const res = await fetch('face.enc', { cache: 'no-store' }); if (!res.ok) throw 0;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    why = 'format'; if (buf[0] !== 2) throw 0;
-    why = 'derive';
-    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    why = 'decrypt'; const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
-    why = 'image'; const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
+    if (!(window.crypto && crypto.subtle)) { why.v = 'secure'; throw 0; }
+    const pt = await decFile('face.enc', pass, why);
+    why.v = 'image'; const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
     await new Promise((ok, no) => { const img = new Image(); img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); ok(); }; img.onerror = no; img.src = url; });
-    S.tab = 'hat'; drawPanel(); toast('🎁 선물이 도착했어요!'); speak('선물이 도착했어요!');
+    try { // 직접 그린 인형·옷 그림 (없거나 못 받아도 얼굴 선물은 그대로)
+      const pk = await decFile('pack.enc', pass, { v: '' });
+      try { await idb('readwrite', st => st.put(pk, 'pack')); } catch (e) { /* 저장 못 해도 이번엔 보임 */ }
+      installPack(pk); S.sheetOn = true; fixWorn();
+    } catch (e) { /* 무시 */ }
+    S.tab = 'hat'; all(true); toast('🎁 선물이 도착했어요!'); speak('선물이 도착했어요!');
     return { ok: true };
-  } catch (e) { return { ok: false, why }; }
+  } catch (e) { return { ok: false, why: why.v }; }
 }
 const failMsg = r => r.why === 'decrypt' ? '🎁 암호가 맞지 않아요. 글자를 다시 확인해 주세요' : `🎁 열지 못했어요 (코드: ${r.why}). 크롬으로 다시 열어 보세요`;
 // 선물 링크(주소 뒤 #gift=암호)로 열면 자동으로 풀고, 주소창에서 암호를 지움. 안 맞으면 알려 줌
@@ -422,11 +467,14 @@ async function openGift() {
 }
 // 링크 전체를 붙여 넣어도, 암호만 입력해도 됨
 function parseGiftKey(t) { const m = /gift=([^&\s]+)/.exec(t); if (!m) return t; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
-function save() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 -10 240 510" width="720" height="1530"><defs>${DEFS}</defs><rect x="30" y="-10" width="240" height="510" fill="#ffc4da"/><g filter="url(#st)">${dollSVG()}</g></svg>`;
+async function save() {
+  const sh = shOn(); let body = dollSVG();
+  if (sh) for (const id of Object.keys(SH.url)) body = body.split(SH.url[id]).join(await blobToDataURL(SH.blob[id]));
+  const vb = sh ? '-10 -80 345 840' : '30 -10 240 510', [x, y, w, h] = vb.split(' ').map(Number), W = 720, H = Math.round(W * h / w);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${W}" height="${H}"><defs>${DEFS}</defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffc4da"/><g${sh ? '' : ' filter="url(#st)"'}>${body}</g></svg>`;
   const img = new Image();
   img.onload = () => {
-    const c = document.createElement('canvas'); c.width = 720; c.height = 1530; c.getContext('2d').drawImage(img, 0, 0);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0);
     c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '내-인형-코디.png'; a.click(); });
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -442,6 +490,7 @@ function act(a) {
     case 'sound': S.sound = !S.sound; persist(); openParent(); break;
     case 'stars0': S.stars = 0; persist(); drawMission(); openParent(); break;
     case 'save': save(); break;
+    case 'sheet': S.sheetOn = !S.sheetOn; fixWorn(); all(true); openParent(); break;
     case 'giftgo': { const k = parseGiftKey(($('giftkey').value || '').trim()); closeModal(); if (!k) { toast('🎁 선물 암호를 입력해 주세요'); break; } toast('🎁 선물을 여는 중… (몇 초 걸려요)'); unlockFace(k).then(r => { if (!r.ok) toast(failMsg(r)); }); break; }
   }
 }
@@ -465,9 +514,10 @@ $('grid').addEventListener('click', e => {
 });
 $('undress').onclick = () => confirmBox('옷을 다 벗길까요? 👗', () => { S.worn = WORN0(); offSound(); all(true); });
 $('rand').onclick = () => {
-  const pick = c => { const l = ITEMS.filter(i => i.cat === c); return Math.random() < .85 ? l[Math.floor(Math.random() * l.length)].id : null; };
+  const fb = c => ITEMS.find(i => i.cat === c && !!i.sheet === shOn()).id;
+  const pick = c => { const l = ITEMS.filter(i => i.cat === c && !!i.sheet === shOn()); return Math.random() < .85 ? l[Math.floor(Math.random() * l.length)].id : null; };
   const w = WORN0(); w.hat = pick('hat'); w.shoes = pick('shoes'); w.bag = pick('bag'); w.outer = Math.random() < .35 ? pick('outer') : null;
-  if (Math.random() < .4) w.dress = pick('dress') || 'd_tulle'; else { w.top = pick('top') || 't_heart'; w.bottom = pick('bottom') || 'b_shorts'; }
+  if (Math.random() < .4) w.dress = pick('dress') || fb('dress'); else { w.top = pick('top') || fb('top'); w.bottom = pick('bottom') || fb('bottom'); }
   S.worn = w; if (!(S.photoOn && S.photo)) S.hairStyle = HAIRSTYLES[Math.floor(Math.random() * HAIRSTYLES.length)].id;
   popSound(); speak('짜잔! 새 코디!'); all(true);
 };
@@ -478,7 +528,9 @@ $('rand').onclick = () => {
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => lock.addEventListener(ev, () => { clearTimeout(hold); lock.classList.remove('hold'); }));
 }
 
-drawDoll(false); drawPanel(); drawMission(); openGift();
+let WORN_SAVED = Object.assign({}, S.worn);
+Object.keys(S.worn).forEach(c => { if (S.worn[c] && !BY[S.worn[c]]) S.worn[c] = null; }); // 선물 그림 옷은 그림을 불러온 뒤에 다시 입혀짐
+drawDoll(false); drawPanel(); drawMission(); openGift(); loadStoredPack();
 </script>
 </body>
 </html>
