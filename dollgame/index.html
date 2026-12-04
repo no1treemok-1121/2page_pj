@@ -135,7 +135,6 @@ input{-webkit-user-select:text;user-select:text}
     <div class="mission" id="mission"></div>
     <div class="fx" id="fx"></div>
     <div id="stks"></div>
-    <button class="fab" id="bLetter" style="left:8px;top:96px" aria-label="편지">💌</button>
     <button class="fab" id="bBg" style="left:8px;top:150px" aria-label="배경">🏰</button>
     <button class="fab" id="bStk" style="left:8px;top:204px" aria-label="스티커">⭐</button>
     <button class="fab" id="bBox" style="right:8px;top:96px" aria-label="선물 상자">🎁<i id="boxN">0/2</i></button>
@@ -473,7 +472,6 @@ function openParent() {
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
 <div class="row"><button class="pbtn" data-act="stars0">⭐ 별 0개로</button></div>
-<div class="row"><button class="pbtn" data-act="relock">🔒 선물 다시 잠그기</button></div>
 <div class="row"><button class="pbtn no" data-act="close">닫기</button></div>
 <small>버전 ${VERSION}</small>`);
 }
@@ -497,7 +495,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '14';
+const VERSION = '15';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
@@ -555,7 +553,6 @@ function act(a) {
     case 'ptoggle': S.photoOn = !S.photoOn; all(true); openParent(); break;
     case 'pdel': S.photo = null; S.photoOn = false; S.photoSkin = null; all(true); openParent(); break;
     case 'pdoll': S.photoOn = false; all(true); openParent(); break;
-    case 'relock': confirmBox('선물을 다시 잠글까요? 🔒 (비밀번호를 또 넣어야 열려요)', async () => { try { await idb('readwrite', st => st.delete('pack')); } catch (e) {} S.photo = null; S.photoOn = false; S.userPhoto = false; S.worn = WORN0(); persist(); location.reload(); }); break;
     case 'voice': S.voice = !S.voice; persist(); openParent(); break;
     case 'sound': S.sound = !S.sound; persist(); openParent(); break;
     case 'stars0': S.stars = 0; persist(); drawMission(); openParent(); break;
@@ -622,8 +619,6 @@ const boxHave = () => Math.max(0, S.stars - S.boxOpened * BOX_NEED);
 function drawFab() { const h = boxHave(); $('boxN').textContent = Math.min(h, BOX_NEED) + '/' + BOX_NEED; $('bBox').classList.toggle('rdy', h >= BOX_NEED); }
 // 별이 늘면 상자 표시도 바뀜
 { const _dm = drawMission; drawMission = function () { _dm.apply(this, arguments); drawFab(); }; }
-// 1) 칭찬하는 말
-{ const _w = wear; wear = function (id) { const was = S.worn[BY[id].cat]; _w(id); if (was !== id) speak(`${NAME}아, ${BY[id].name}! ${pickOne(PRAISE)}`); }; }
 // 2) 선물 상자
 $('bBox').onclick = () => {
   const h = boxHave();
@@ -681,7 +676,6 @@ $('doll').addEventListener('click', () => {
 function openLetter(first) {
   showModal(`<div class="letter">${LETTER}</div><div class="row"><button class="pbtn yes" data-act="${first ? 'letterok' : 'close'}">💗 고마워요</button></div>`); speak(LETTER_SAY);
 }
-$('bLetter').onclick = () => openLetter(false);
 function maybeLetter() { if (shOn() && !S.letterSeen) openLetter(true); }
 { const _uf = unlockFace; unlockFace = async function (p) { const r = await _uf(p); if (r.ok) setTimeout(maybeLetter, 1400); return r; }; }
 // 눌림 처리
