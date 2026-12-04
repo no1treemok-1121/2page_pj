@@ -387,15 +387,15 @@ function loadPhoto(file) {
   img.src = url;
 }
 function toast(t) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), 3200); }
-// 🎁 선물 링크(주소 뒤 #gift=열쇠)를 열면 잠겨 있던 얼굴(face.enc)을 풀어서 이 기기의 기본 얼굴로 저장. 열쇠는 서버로 안 가고, 풀고 나면 주소창에서 지움
-// 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 300000번 → AES-256-GCM)
+
+// 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 async function unlockFace(pass) {
   try {
     const buf = new Uint8Array(await (await fetch('face.enc')).arrayBuffer());
     if (buf[0] !== 2) return false;
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 300000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
     const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
     await new Promise((ok, no) => { const img = new Image(); img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); ok(); }; img.onerror = no; img.src = url; });
