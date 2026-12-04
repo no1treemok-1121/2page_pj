@@ -254,7 +254,7 @@ const VIEW = { hat: '74 14 152 96', top: '76 160 148 152', dress: '62 160 176 23
 // ===================== 선물 그림 (잠긴 pack.enc: 직접 그린 인형·옷 그림) =====================
 // pack = [4바이트 머리글 길이][머리글 JSON][PNG들...]. 풀면 이 기기(IndexedDB)에 저장해 두고 다음부터 그대로 씀
 let SH = null;
-const SHCOLOR = { h_y: 'yellow', h_p: 'pink', h_b: 'blue', t_hood: 'yellow', t_tee: 'pink', t_sweat: 'cream', d_sailor: 'blue', d_onesie: 'yellow', d_pina: 'blue', d_tulle: 'pink', o_jacket: 'blue', o_cardi: 'cream', o_vest: 'pink', b_shorts: 'yellow', b_jeans: 'blue', b_cargo: 'pink', b_legg: 'cream', b_skirt: 'yellow', s_y: 'yellow', s_p: 'pink', s_b: 'blue', s_boots: 'yellow', g_pack: 'yellow', g_cross: 'pink' };
+const SHCOLOR = { h_y: 'yellow', h_p: 'pink', h_b: 'blue', t_hood: 'yellow', t_tee: 'pink', t_sweat: 'cream', d_sailor: 'blue', d_sailor_y: 'yellow', d_pina: 'blue', d_tulle: 'pink', o_jacket: 'blue', o_cardi: 'cream', o_vest: 'pink', b_shorts: 'yellow', b_jeans: 'blue', b_cargo: 'pink', b_legg: 'cream', b_skirt: 'yellow', s_y: 'yellow', s_p: 'pink', s_b: 'blue', s_boots: 'yellow', g_pack: 'yellow', g_cross: 'pink' };
 const shOn = () => !!(SH && S.sheetOn);
 const idb = (mode, fn) => new Promise((ok, no) => {
   const q = indexedDB.open('dollgame', 1);
@@ -429,7 +429,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '9';
+const VERSION = '10';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
