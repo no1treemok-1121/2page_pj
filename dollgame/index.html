@@ -264,15 +264,16 @@ const idb = (mode, fn) => new Promise((ok, no) => {
 });
 function installPack(buf) {
   const u8 = new Uint8Array(buf), n = new DataView(buf).getUint32(0), head = JSON.parse(new TextDecoder().decode(u8.slice(4, 4 + n))), base = 4 + n;
-  if (SH) Object.values(SH.url).forEach(u => URL.revokeObjectURL(u));
+  if (SH) Object.keys(SH.url).forEach(u => URL.revokeObjectURL(u));
   for (let i = ITEMS.length - 1; i >= 0; i--) if (ITEMS[i].sheet) { delete BY[ITEMS[i].id]; ITEMS.splice(i, 1); }
-  SH = { url: {}, blob: {} };
+  SH = { url: {}, blob: [] };
+  const mk = q => { const b = new Blob([u8.slice(base + q.off, base + q.off + q.len)], { type: 'image/png' }), url = URL.createObjectURL(b); SH.url[url] = url; SH.blob.push({ url, b }); return { url, tag: `<image href="${url}" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}"/>` }; };
   head.items.forEach(m => {
-    const b = new Blob([u8.slice(base + m.off, base + m.off + m.len)], { type: 'image/png' }), url = URL.createObjectURL(b);
-    SH.blob[m.id] = b; SH.url[m.id] = url;
-    const img = `<image href="${url}" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}"/>`;
-    if (m.cat === 'doll') { SH.doll = img; return; }
-    const it = { cat: m.cat, id: 'x_' + m.id, name: m.name, color: SHCOLOR[m.id] || 'cream', svg: img, sheet: { url, w: m.w, h: m.h } };
+    const main = mk(m), svg = (m.parts || []).map(q => mk(q).tag).join('') || main.tag;
+    if (m.cat === 'doll') { SH.doll = main.tag; return; }
+    if (m.id === 'pj_top') { SH.pjt = main.tag; return; }
+    if (m.id === 'pj_bottom') { SH.pjb = main.tag; return; }
+    const it = { cat: m.cat, id: 'x_' + m.id, name: m.name, color: SHCOLOR[m.id] || 'cream', svg, sheet: { url: main.url, w: m.w, h: m.h } };
     ITEMS.push(it); BY[it.id] = it;
   });
   LONGP.push('x_b_jeans', 'x_b_cargo', 'x_b_legg');
@@ -282,7 +283,7 @@ function fixWorn() { Object.keys(S.worn).forEach(c => { const id = S.worn[c]; if
 async function loadStoredPack() {
   try { const buf = await idb('readonly', st => st.get('pack')); if (!buf) return; installPack(buf); if (S.sheetOn === undefined) S.sheetOn = true; Object.keys(WORN_SAVED).forEach(c => { if (WORN_SAVED[c] && BY[WORN_SAVED[c]] && !S.worn[c]) S.worn[c] = WORN_SAVED[c]; }); fixWorn(); all(false); } catch (e) { /* 저장된 게 없으면 기본 그림 */ }
 }
-const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''), back = W.bag === 'x_g_pack'; return (back ? g(W.bag) : '') + SH.doll + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + (back ? '' : g(W.bag)) + g(W.hat); };
+const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''), back = W.bag === 'x_g_pack'; return (back ? g(W.bag) : '') + SH.doll + (W.bottom || W.dress ? '' : SH.pjb) + (W.top || W.dress ? '' : SH.pjt) + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + (back ? '' : g(W.bag)) + g(W.hat); };
 const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 const WORN0 = () => ({ hat: null, top: null, dress: null, bottom: null, outer: null, shoes: null, bag: null });
 const KEY = 'dollgame.v1';
@@ -469,7 +470,7 @@ async function openGift() {
 function parseGiftKey(t) { const m = /gift=([^&\s]+)/.exec(t); if (!m) return t; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
 async function save() {
   const sh = shOn(); let body = dollSVG();
-  if (sh) for (const id of Object.keys(SH.url)) body = body.split(SH.url[id]).join(await blobToDataURL(SH.blob[id]));
+  if (sh) for (const { url, b } of SH.blob) if (body.includes(url)) body = body.split(url).join(await blobToDataURL(b));
   const vb = sh ? '-10 -80 345 840' : '30 -10 240 510', [x, y, w, h] = vb.split(' ').map(Number), W = 720, H = Math.round(W * h / w);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${W}" height="${H}"><defs>${DEFS}</defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffc4da"/><g${sh ? '' : ' filter="url(#st)"'}>${body}</g></svg>`;
   const img = new Image();
