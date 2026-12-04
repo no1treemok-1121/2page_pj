@@ -55,6 +55,11 @@
 - **이전: Netlify(2page-pj.netlify.app)** — 무료 크레딧 소진(하루 20번 넘게 배포)으로 배포가 멈춰 이전함. 사이트는 남아 있지만 갱신 안 됨. `netlify.toml`은 남아 있으나 쓰지 않음.
 - **배포 횟수 아끼기:** 고친 내용은 여러 개 모아서 한 번에 `main`에 반영할 것.
 
+## 인형 옷입히기 (별개 사이트)
+- 4~6세용 옷입히기 게임. 폴더 `dollgame/`(index.html 한 파일 + 잠긴 얼굴 `face.enc`), 마을과 **완전히 따로** 배포: Cloudflare Workers 프로젝트 `doll-game` (루트 폴더 `dollgame`, 빌드 명령 없음, 배포 명령 `npx wrangler deploy`), 주소 https://doll-game.no1treemok.workers.dev . 마을 빌드(`npm run build`)에는 안 들어감. 자세한 설명은 `dollgame/README.md`.
+- 아이 얼굴은 저장소가 공개라서 원본을 절대 올리지 말 것: `face.enc`는 AES-256-GCM으로 잠근 파일이고, 열쇠가 든 '선물 링크'(`/#gift=열쇠`)를 아이 기기에서 한 번 열면 풀림. 열쇠는 저장소·문서에 쓰지 말 것(사용자에게만 전달).
+- 이 게임은 마을 회귀 테스트·FEATURES.md 대상이 아님(자체 README만 관리).
+
 ## 남은 일
 - [x] 배포: Cloudflare (https://2page-pj.no1treemok.workers.dev), Netlify에서 이전
 - [x] 마을 꾸미기, 휴대폰 화면, 링크 미리보기 (og:image는 배포 주소가 정해지면 전체 주소로 바꿀 것)
