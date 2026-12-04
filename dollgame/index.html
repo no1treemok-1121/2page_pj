@@ -37,6 +37,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tile svg{width:100%;height:72px}
 .tile span{font-size:11px;font-weight:700;line-height:1.1;text-align:center}
 .tile.on{border-color:#ff5c98;background:#fff0f6;box-shadow:0 0 0 2px #ffc2d9 inset}
+.sec small{font-weight:600;color:#b98aa0;font-size:11px}
+.photoctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pbtn{border:0;border-radius:12px;background:#ffe9f2;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+.pbtn.on{background:#ff7fb0;color:#fff}
+.photoctl label:not(.pbtn){font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+.photoctl input[type=range]{width:110px}
 .sec{grid-column:1/-1;font-size:13px;font-weight:800;margin-top:4px;color:#d65a8e}
 .dots{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
 .dot{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #ffd3e4}
@@ -88,6 +94,9 @@ const heart = (x, y, sc, c) => `<path transform="translate(${x} ${y}) scale(${sc
 const bow = (x, y, c, sc = 1) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M0 0 L-18 -11 L-18 11Z M0 0 L18 -11 L18 11Z" fill="${c}"/><circle r="6" fill="${dk(c, .85)}"/></g>`;
 const scallop = (y, c, n = 8, x0 = 90, step = 17) => Array.from({ length: n }, (_, i) => `<circle cx="${x0 + i * step}" cy="${y}" r="8" fill="${c}"/>`).join('');
 
+// 🐳 아기 고래 마스코트 (직접 그린 캐릭터): 옷 무늬에 쓰는 노랑·분홍·파랑 3남매
+const mascot = (x, y, s = 1, c = '#ffd84d') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4 -18 L2 -31 L10 -16Z" fill="${dk(c, .88)}"/><circle r="20" fill="${c}"/><ellipse cx="0" cy="9" rx="14" ry="9" fill="#fff"/><circle cx="-8" cy="-3" r="3" fill="#2a1b17"/><circle cx="8" cy="-3" r="3" fill="#2a1b17"/><circle cx="-7" cy="-4" r="1.1" fill="#fff"/><circle cx="9" cy="-4" r="1.1" fill="#fff"/><ellipse cx="-13" cy="4" rx="3.6" ry="2.4" fill="#ff9fb2" opacity=".75"/><ellipse cx="13" cy="4" rx="3.6" ry="2.4" fill="#ff9fb2" opacity=".75"/><path d="M-5 5 Q0 11 5 5" stroke="#c4455a" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
+const trio = (x, y, k = 1) => mascot(x - 15 * k, y + 2 * k, .5 * k, '#ffd84d') + mascot(x, y - 2 * k, .55 * k, '#ff9fc2') + mascot(x + 15 * k, y + 2 * k, .5 * k, '#7fb8ff');
 const SKINS = ['#ffe3cf', '#f8d2b2', '#eab88f', '#c98f68', '#8d5a3b'];
 const HCOL = ['#2b1d1a', '#5a3825', '#b5651d', '#e8c36a', '#e86a92', '#7a64d8'];
 const TORSO = 'M114 182 Q150 194 186 182 L184 300 Q150 308 116 300 Z';
@@ -104,7 +113,12 @@ function body(sk) {
 <ellipse cx="132" cy="462" rx="18" ry="9" fill="${sk}"/><ellipse cx="168" cy="462" rx="18" ry="9" fill="${sk}"/>
 <rect x="110" y="180" width="80" height="124" rx="26" fill="${sk}"/>`;
 }
+function photoHead(sk) {
+  const sz = 130 * S.zoom / 100, cx = 150 + S.ox, cy = 110 + S.oy;
+  return `<circle cx="150" cy="110" r="62" fill="${sk}"/><clipPath id="fc"><circle cx="150" cy="110" r="62"/></clipPath><image href="${S.photo}" x="${cx - sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`;
+}
 function head(sk, hc) {
+  if (S.photoOn && S.photo) return photoHead(sk);
   return `<circle cx="92" cy="114" r="10" fill="${sk}"/><circle cx="208" cy="114" r="10" fill="${sk}"/>
 <circle cx="150" cy="110" r="58" fill="${sk}"/>
 <path d="M115 101 Q126 94 137 100 M163 100 Q174 94 185 101" stroke="${dk(hc, .9)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
@@ -156,14 +170,14 @@ add('top', 't_purple', '보라 별빛 티', 'purple', tee('#cdbbff', [[130, 220,
 // 원피스
 add('dress', 'd_tulle', '핑크 튤 드레스', 'pink', `<path d="M112 246 Q150 262 188 246 L228 376 Q150 396 72 376Z" fill="#ffc2d9"/><path d="M104 300 Q150 320 196 300 L232 380 Q150 402 68 380Z" fill="#ffa9cb" opacity=".55"/>
 <path d="M116 184 Q150 196 184 184 L184 254 Q150 266 116 254Z" fill="#ffb3d0"/>${both(`<circle cx="100" cy="204" r="19" fill="#ffc2d9"/>`)}
-<path d="M120 252 Q150 262 180 252" stroke="#ff8fb8" stroke-width="6" fill="none"/>${bow(184, 254, '#ff7fb0')}${heart(150, 214, .8, '#fff')}`);
+<path d="M120 252 Q150 262 180 252" stroke="#ff8fb8" stroke-width="6" fill="none"/>${bow(184, 254, '#ff7fb0')}${mascot(150, 218, .72, '#fff3b0')}`);
 add('dress', 'd_sailor', '바다 세일러 원피스', 'blue', `<path d="M116 250 L184 250 L216 362 Q150 380 84 362Z" fill="#4b8fe0"/>${scallop(364, '#fff', 8, 92, 16.5)}
 <path d="M116 184 Q150 196 184 184 L184 254 Q150 262 116 254Z" fill="#4b8fe0"/>${both(`<path d="${SHORT}" fill="#4b8fe0"/><path d="M89 226 L111 234" stroke="#fff" stroke-width="5"/>`)}
-<path d="M118 184 L150 236 L182 184 Q150 202 118 184Z" fill="#fff"/><path d="M130 190 L150 222 L170 190" fill="none" stroke="#4b8fe0" stroke-width="4"/>${bow(150, 234, '#fff', .8)}`);
+<path d="M118 184 L150 236 L182 184 Q150 202 118 184Z" fill="#fff"/><path d="M130 190 L150 222 L170 190" fill="none" stroke="#4b8fe0" stroke-width="4"/>${bow(150, 234, '#fff', .8)}<circle cx="104" cy="318" r="6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="118" cy="336" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="190" cy="326" r="5" fill="none" stroke="#fff" stroke-width="2"/><polygon points="${star(176, 304, 8, 3.6)}" fill="#fff6a8"/>`);
 add('dress', 'd_pinafore', '별 멜빵 원피스', 'blue', `${both(`<path d="${SHORT}" fill="#fff"/>`)}<path d="${TORSO}" fill="#fff"/>
 <path d="M114 240 L186 240 L218 356 Q150 372 82 356Z" fill="#5aa0e6"/>${scallop(358, '#fff', 8, 92, 16.5)}
 <rect x="124" y="196" width="52" height="48" rx="6" fill="#5aa0e6"/><rect x="126" y="181" width="9" height="20" fill="#4b8fe0"/><rect x="165" y="181" width="9" height="20" fill="#4b8fe0"/>
-<polygon points="${star(150, 222, 14, 6.5)}" fill="#ffd84d" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/><circle cx="130" cy="200" r="2.6" fill="#ffd84d"/><circle cx="170" cy="200" r="2.6" fill="#ffd84d"/>`);
+${mascot(150, 224, .78, '#fff3b0')}<polygon points="${star(198, 334, 11, 5)}" fill="#ff9fb2" stroke="#ff7fa0" stroke-width="2" stroke-linejoin="round"/><circle cx="130" cy="200" r="2.6" fill="#ffd84d"/><circle cx="170" cy="200" r="2.6" fill="#ffd84d"/>`);
 add('dress', 'd_star', '별빛 보라 드레스', 'purple', `<path d="M112 246 Q150 262 188 246 L226 374 Q150 394 74 374Z" fill="#c9b6ff"/>
 ${[[104, 330], [130, 356], [160, 320], [190, 352], [150, 372], [118, 296], [184, 300]].map(([x, y]) => `<polygon points="${star(x, y, 7, 3)}" fill="#fff6a8"/>`).join('')}
 <path d="M116 184 Q150 196 184 184 L184 254 Q150 266 116 254Z" fill="#b39cff"/>${both(`<circle cx="100" cy="204" r="18" fill="#c9b6ff"/>`)}
@@ -171,21 +185,21 @@ ${[[104, 330], [130, 356], [160, 320], [190, 352], [150, 372], [118, 296], [184,
 
 // 하의
 const legsR = (c, y2, extra = '') => `<rect x="112" y="290" width="76" height="16" rx="6" fill="${dk(c)}"/><rect x="114" y="298" width="34" height="${y2 - 298}" rx="10" fill="${c}"/><rect x="152" y="298" width="34" height="${y2 - 298}" rx="10" fill="${c}"/>${extra}`;
-add('bottom', 'b_jeans', '청바지', 'blue', legsR('#4f86cf', 448, both(`<rect x="114" y="436" width="34" height="12" rx="6" fill="#7fb0ea"/>`) + `<polygon points="${star(131, 330, 9, 4)}" fill="#ffd84d"/>`));
+add('bottom', 'b_jeans', '청바지', 'blue', legsR('#4f86cf', 448, both(`<rect x="114" y="436" width="34" height="12" rx="6" fill="#7fb0ea"/>`) + `<polygon points="${star(131, 330, 9, 4)}" fill="#ffd84d"/>${mascot(168, 376, .6, '#fff3b0')}`));
 add('bottom', 'b_skirt', '노랑 체크 치마', 'yellow', `<path d="M112 290 L188 290 L210 352 Q150 368 90 352 Z" fill="url(#gy)" stroke="#ffd84d" stroke-width="2"/>${scallop(356, '#fff6c4', 8, 92, 16.5)}<rect x="112" y="290" width="76" height="12" rx="6" fill="#ffd84d"/>`);
 add('bottom', 'b_cargo', '분홍 카고 바지', 'pink', legsR('#ffb3cf', 442, both(`<rect x="116" y="344" width="18" height="26" rx="4" fill="#ff9bc0"/><rect x="114" y="428" width="34" height="14" rx="6" fill="#ff8fb8"/>`)));
-add('bottom', 'b_shorts', '노랑 반바지', 'yellow', legsR('#ffe066', 356, both(`<rect x="114" y="346" width="34" height="10" rx="5" fill="#ffd028"/>`) + heart(131, 322, .6, '#fff')));
-add('bottom', 'b_legging', '크림 레깅스', 'cream', legsR('#fff3df', 452, both(`<circle cx="131" cy="378" r="9" fill="#ffb3cf"/>`)));
+add('bottom', 'b_shorts', '노랑 반바지', 'yellow', legsR('#ffe066', 356, both(`<rect x="114" y="346" width="34" height="10" rx="5" fill="#ffd028"/>`) + mascot(131, 322, .52, '#fff3b0')));
+add('bottom', 'b_legging', '크림 레깅스', 'cream', legsR('#fff3df', 452, both(mascot(131, 380, .42, '#fff3b0'))));
 
 // 겉옷
 const panels = (c, n = '') => both(`<path d="M112 182 L148 188 L146 304 L112 298Z" fill="${c}"/>`) + `<path d="M148 188 L146 304 M152 188 L154 304" stroke="${dk(c, .9)}" stroke-width="2"/>${n}`;
-add('outer', 'o_cardi', '크림 가디건', 'cream', both(`<path d="${LONG}" fill="#fbeed8"/>`) + panels('#fbeed8', [214, 242, 270].map(y => `<circle cx="150" cy="${y}" r="3.4" fill="#b98a5a"/>`).join('') + both(`<rect x="120" y="266" width="22" height="20" rx="4" fill="#f4dfbd" stroke="#e6cfa8"/>`)));
-add('outer', 'o_vest', '분홍 퍼 조끼', 'pink', panels('#ffc9dc', Array.from({ length: 8 }, (_, i) => `<circle cx="${149 + (i % 2 ? 4 : -4)}" cy="${194 + i * 14}" r="6" fill="#ffdbe8"/>`).join('') + both(`<circle cx="114" cy="190" r="7" fill="#ffdbe8"/><circle cx="113" cy="290" r="7" fill="#ffdbe8"/>`)) + bow(124, 232, '#ff7fb0', .6));
+add('outer', 'o_cardi', '크림 가디건', 'cream', both(`<path d="${LONG}" fill="#fbeed8"/>`) + panels('#fbeed8', [214, 242, 270].map(y => `<circle cx="150" cy="${y}" r="3.4" fill="#b98a5a"/>`).join('') + mascot(128, 228, .5, '#fff3b0') + both(`<rect x="120" y="266" width="22" height="20" rx="4" fill="#f4dfbd" stroke="#e6cfa8"/>`)));
+add('outer', 'o_vest', '분홍 퍼 조끼', 'pink', panels('#ffc9dc', Array.from({ length: 8 }, (_, i) => `<circle cx="${149 + (i % 2 ? 4 : -4)}" cy="${194 + i * 14}" r="6" fill="#ffdbe8"/>`).join('') + both(`<circle cx="114" cy="190" r="7" fill="#ffdbe8"/><circle cx="113" cy="290" r="7" fill="#ffdbe8"/>`)) + mascot(128, 240, .55, '#fff3b0') + bow(172, 212, '#ff7fb0', .5));
 add('outer', 'o_jacket', '청 재킷', 'blue', both(`<path d="${LONG}" fill="#6aa5e8"/>`) + panels('#6aa5e8', both(`<path d="M126 184 L146 200 L140 184Z" fill="#8fbdf0"/><rect x="120" y="262" width="22" height="18" rx="3" fill="none" stroke="#4f86cf" stroke-width="2"/>`)));
 add('outer', 'o_hood', '노랑 후드 점퍼', 'yellow', `<path d="M118 178 Q150 148 182 178 L176 202 Q150 190 124 202Z" fill="#ffd84d"/>` + tee('#ffe066', `<path d="M150 200 V302" stroke="#e0a800" stroke-width="3"/><path d="M142 204 V232 M158 204 V232" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`, LONG));
 
 // 신발
-const sneaker = (c, a = '#fff') => both(`<ellipse cx="129" cy="463" rx="22" ry="12" fill="${c}"/><path d="M107 468 H151 V474 Q129 481 107 474Z" fill="#fff"/><path d="M125 456 l9 -4 M127 462 l10 -4" stroke="${a}" stroke-width="2.6" stroke-linecap="round"/><polygon points="${star(116, 462, 4, 1.8)}" fill="${a}"/>`);
+const sneaker = (c, a = '#fff') => both(`<ellipse cx="129" cy="463" rx="22" ry="12" fill="${c}"/><path d="M107 468 H151 V474 Q129 481 107 474Z" fill="#fff"/><path d="M125 456 l9 -4 M127 462 l10 -4" stroke="${a}" stroke-width="2.6" stroke-linecap="round"/>${mascot(117, 461, .3, '#fff3b0')}`);
 add('shoes', 's_yellow', '노랑 운동화', 'yellow', sneaker('#ffd84d'));
 add('shoes', 's_pink', '분홍 운동화', 'pink', sneaker('#ffadc8'));
 add('shoes', 's_blue', '하늘 운동화', 'blue', sneaker('#8ec5f2'));
@@ -194,16 +208,31 @@ add('shoes', 's_boots', '노랑 장화', 'yellow', both(`<rect x="115" y="412" w
 // 가방
 const cross = (c, deco) => `<path d="M186 184 Q150 250 118 306" stroke="${dk(c, .9)}" stroke-width="6" fill="none"/><rect x="96" y="300" width="46" height="36" rx="9" fill="${c}" stroke="${dk(c, .85)}" stroke-width="2"/><path d="M96 312 Q119 326 142 312" fill="none" stroke="${dk(c, .85)}" stroke-width="2"/>${deco}`;
 add('bag', 'g_pack', '노랑 백팩', 'yellow', both(`<path d="M104 200 Q96 240 108 288" stroke="#ffd84d" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M126 182 L124 276" stroke="#ffcf3a" stroke-width="10" stroke-linecap="round"/>`) + `<path d="M124 232 H176" stroke="#e0a800" stroke-width="4"/><circle cx="150" cy="232" r="5" fill="#ff8fb8"/>`);
-add('bag', 'g_cross', '분홍 크로스백', 'pink', cross('#ffadc8', heart(119, 322, .6, '#fff')));
+add('bag', 'g_cross', '분홍 크로스백', 'pink', cross('#ffadc8', trio(119, 324, .6)));
 add('bag', 'g_hand', '보라 손가방', 'purple', `<path d="M78 312 Q90 280 102 312" fill="none" stroke="#8f77e8" stroke-width="4"/><rect x="66" y="308" width="48" height="38" rx="10" fill="#c9b6ff" stroke="#8f77e8" stroke-width="2"/><circle cx="90" cy="328" r="5" fill="#fff6a8"/>`);
 add('bag', 'g_mini', '별 미니백', 'blue', cross('#8ec5f2', `<polygon points="${star(119, 322, 8, 3.6)}" fill="#fff6a8"/>`));
+
+
+// ---- 새 옷: 스티커 판을 본뜬 모양 + 아기 고래 마스코트
+const whaleBand = (c) => band(dk(c, .95)) + mascot(150, 38, 1.05, c) + both(`<rect x="86" y="86" width="13" height="20" rx="3" fill="#fff" stroke="#e6e6e6"/>`);
+add('hat', 'h_whale_y', '노랑 고래 머리띠', 'yellow', whaleBand('#ffd84d'));
+add('hat', 'h_whale_p', '분홍 고래 머리띠', 'pink', whaleBand('#ff9fc2') + bow(176, 38, '#ff6fa8', .7));
+add('hat', 'h_whale_b', '파랑 고래 머리띠', 'blue', whaleBand('#7fb8ff'));
+
+add('top', 't_hoodfin', '노랑 지느러미 후드', 'yellow', tee('#ffd84d', `<path d="M118 178 Q150 152 182 178 L176 202 Q150 190 124 202Z" fill="#f0b400"/><path d="M128 252 H172 L178 286 H122Z" fill="#f0b400"/>${mascot(150, 226, .85, '#fff3b0')}<path d="M142 204 V234 M158 204 V234" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M114 294 H186" stroke="#f0b400" stroke-width="8"/>`, LONG));
+add('top', 't_raglan', '마스코트 분홍 티', 'pink', `<path d="${TORSO}" fill="#ffc2d9"/>${both(`<path d="${SHORT}" fill="#fff"/>`)}<path d="M130 183 Q150 204 170 183" fill="none" stroke="#ff9bc0" stroke-width="3"/>${trio(150, 238, 1.15)}`);
+add('top', 't_sea', '바다 크림 맨투맨', 'cream', tee('#fff4e0', `${mascot(150, 232, .95, '#ffd84d')}<path d="M118 292 Q128 272 138 292 Q150 262 162 292 Q172 274 182 292" stroke="#ff9fb2" stroke-width="5" fill="none"/><path d="M126 292 Q121 278 129 266 M172 292 Q177 280 170 270" stroke="#6bc47a" stroke-width="4" fill="none"/>`, LONG));
+
+add('dress', 'd_onesie', '노랑 고래 점프슈트', 'yellow', `${both(`<path d="${LONG}" fill="#ffd84d"/><circle cx="92" cy="293" r="12" fill="#f0b400"/>`)}<path d="${TORSO}" fill="#ffd84d"/><ellipse cx="150" cy="246" rx="27" ry="44" fill="#fff6dc"/><path d="M150 190 V298" stroke="#f0b400" stroke-width="3"/>${legsR('#ffd84d', 450, both(`<rect x="114" y="434" width="34" height="16" rx="7" fill="#f0b400"/>`))}<path d="M112 330 Q82 330 76 356 Q96 350 110 356Z" fill="#f0b400"/>`);
+BY['d_onesie'].over = `<path d="M86 114 Q86 34 150 32 Q214 34 214 114 Q202 80 150 74 Q98 80 86 114Z" fill="#ffd84d"/><path d="M138 40 L150 10 L164 40Z" fill="#f0b400"/>${both(`<circle cx="124" cy="56" r="11" fill="#fff"/><circle cx="125" cy="57" r="5.5" fill="#2a1b17"/><circle cx="127" cy="54" r="2" fill="#fff"/>`)}<path d="M98 100 Q150 70 202 100" stroke="#f0b400" stroke-width="4" fill="none"/>`;
+add('outer', 'o_jacket_m', '하늘 마스코트 재킷', 'blue', both(`<path d="${LONG}" fill="#cfe5fb"/>`) + panels('#cfe5fb', both(`<path d="M126 184 L146 200 L140 184Z" fill="#b6d6f6"/>`) + [[128, 214, '#ffd84d'], [171, 216, '#ff9fc2'], [128, 252, '#7fb8ff'], [171, 254, '#ffd84d'], [128, 286, '#ff9fc2'], [171, 288, '#7fb8ff']].map(([x, y, c]) => mascot(x, y, .3, c)).join('')) + both(mascot(98, 232, .3, '#ffd84d') + mascot(94, 268, .3, '#ff9fc2')));
 
 // ===================== 상태 =====================
 const CATS = [{ k: 'look', n: '머리', e: '💇' }, { k: 'hat', n: '모자', e: '🎀' }, { k: 'top', n: '상의', e: '👕' }, { k: 'dress', n: '원피스', e: '👗' }, { k: 'bottom', n: '하의', e: '👖' }, { k: 'outer', n: '겉옷', e: '🧥' }, { k: 'shoes', n: '신발', e: '👟' }, { k: 'bag', n: '가방', e: '👜' }];
 const VIEW = { hat: '74 14 152 96', top: '76 160 148 152', dress: '62 160 176 236', bottom: '96 284 108 180', outer: '74 160 152 160', shoes: '96 440 108 50', bag: '56 170 188 190', look: '56 20 188 250' };
 const WORN0 = () => ({ hat: null, top: null, dress: null, bottom: null, outer: null, shoes: null, bag: null });
 const KEY = 'dollgame.v1';
-let S = { skin: 1, hairColor: 0, hairStyle: 'braid', worn: WORN0(), mi: 0, stars: 0, done: false, tab: 'hat' };
+let S = { photo: null, photoOn: false, photoSkin: null, zoom: 100, ox: 0, oy: 0, skin: 1, hairColor: 0, hairStyle: 'braid', worn: WORN0(), mi: 0, stars: 0, done: false, tab: 'hat' };
 try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.worn) S = Object.assign(S, v); } catch (e) { /* 저장 못 해도 괜찮아요 */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 무시 */ } };
 
@@ -222,9 +251,9 @@ const MISSIONS = [
 
 // ===================== 그리기 =====================
 function dollSVG() {
-  const sk = SKINS[S.skin], hc = HCOL[S.hairColor], [hb, hf] = hairParts(S.hairStyle, hc), W = S.worn, g = id => (id ? BY[id].svg : '');
+  const usePhoto = S.photoOn && S.photo, sk = usePhoto && S.photoSkin ? S.photoSkin : SKINS[S.skin], hc = HCOL[S.hairColor], [hb, hf] = usePhoto ? ['', ''] : hairParts(S.hairStyle, hc), W = S.worn, g = id => (id ? BY[id].svg : '');
   return hb + body(sk) + (!W.top && !W.dress ? CAMI : '') + (!W.bottom && !W.dress ? SHORTS : '')
-    + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + head(sk, hc) + hf + g(W.hat);
+    + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + head(sk, hc) + hf + ((W.dress && BY[W.dress].over) || '') + g(W.hat);
 }
 const $ = id => document.getElementById(id);
 function drawDoll(animate) {
@@ -261,7 +290,8 @@ function drawPanel() {
       return `<button class="tile ${S.hairStyle === h.id ? 'on' : ''}" data-hair="${h.id}"><svg viewBox="${VIEW.look}"><g filter="url(#st)">${hb}<circle cx="150" cy="110" r="58" fill="${sk}"/>${hf}</g></svg><span>${h.name}</span></button>`;
     }).join('')
       + `<div class="sec">머리색</div><div class="dots">${HCOL.map((c, i) => `<button class="dot ${S.hairColor === i ? 'on' : ''}" data-hc="${i}" style="background:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>`
-      + `<div class="sec">피부색</div><div class="dots">${SKINS.map((c, i) => `<button class="dot ${S.skin === i ? 'on' : ''}" data-sk="${i}" style="background:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>`;
+      + `<div class="sec">피부색</div><div class="dots">${SKINS.map((c, i) => `<button class="dot ${S.skin === i ? 'on' : ''}" data-sk="${i}" style="background:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>`
+      + `<div class="sec">📷 내 얼굴 사진 <small>(이 기기 안에서만 써요, 서버로 안 보내요)</small></div><div class="photoctl"><label class="pbtn">📷 사진 고르기<input type="file" accept="image/*" id="pfile" hidden></label>${S.photo ? `<button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">지우기</button><label>크기 <input type="range" id="pzoom" min="70" max="220" value="${S.zoom}"></label><label>좌우 <input type="range" id="pox" min="-40" max="40" value="${S.ox}"></label><label>상하 <input type="range" id="poy" min="-40" max="40" value="${S.oy}"></label>` : ''}</div>`;
   } else {
     grid.innerHTML = ITEMS.filter(i => i.cat === S.tab).map(it => `<button class="tile ${S.worn[it.cat] === it.id ? 'on' : ''}" data-id="${it.id}">${tileSVG(it.cat, it)}<span>${it.name}</span></button>`).join('');
   }
@@ -280,9 +310,30 @@ $('grid').addEventListener('click', e => {
   if (t.dataset.id) wear(t.dataset.id);
   else if (t.dataset.hair) S.hairStyle = t.dataset.hair;
   else if (t.dataset.hc) S.hairColor = +t.dataset.hc;
-  else if (t.dataset.sk) S.skin = +t.dataset.sk;
+  else if (t.dataset.sk) { S.skin = +t.dataset.sk; S.photoOn = false; }
+  else if (t.dataset.act === 'ptoggle') S.photoOn = !S.photoOn;
+  else if (t.dataset.act === 'pdel') { S.photo = null; S.photoOn = false; S.photoSkin = null; }
   else return;
   all(true);
+});
+function loadPhoto(file) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
+    const x = c.getContext('2d'); x.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 320, 320);
+    S.photo = c.toDataURL('image/jpeg', .88);
+    // 볼 근처 색을 읽어서 몸 색을 얼굴에 맞춤
+    let r = 0, g = 0, b = 0, k = 0;
+    [[64, 186], [220, 186]].forEach(([px, py]) => { const d = x.getImageData(px, py, 36, 36).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; k++; } });
+    S.photoSkin = '#' + [r, g, b].map(v => Math.round(v / k).toString(16).padStart(2, '0')).join('');
+    S.photoOn = true; S.zoom = 100; S.ox = 0; S.oy = 0; URL.revokeObjectURL(url); all(true);
+  };
+  img.src = url;
+}
+$('grid').addEventListener('change', e => { if (e.target.id === 'pfile' && e.target.files[0]) loadPhoto(e.target.files[0]); });
+$('grid').addEventListener('input', e => {
+  if (!['pzoom', 'pox', 'poy'].includes(e.target.id)) return;
+  S.zoom = +$('pzoom').value; S.ox = +$('pox').value; S.oy = +$('poy').value; drawDoll(false); persist();
 });
 $('reset').onclick = () => { S.worn = WORN0(); all(true); };
 $('rand').onclick = () => {
