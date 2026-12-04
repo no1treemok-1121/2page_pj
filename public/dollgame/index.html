@@ -276,19 +276,19 @@ function speak(t) {
 const cnt = (s, col) => Object.values(s.worn).filter(Boolean).map(id => BY[id]).filter(i => i.color === col).length;
 const has = (s, c) => !!s.worn[c];
 const LONGP = ['b_jeans', 'b_cargo', 'b_legging'];
-const colorNeed = (s, c) => { const n = cnt(s, c); return [n >= 1, n >= 2, n >= 3]; };
+const colorNeed = (s, c) => { const n = cnt(s, c); return [n >= 1, n >= 2]; }; // 색깔 미션은 2개만 (쉽게)
 const MISSIONS = [
   { title: '👑 공주님 파티', say: '공주님 파티! 원피스랑 모자랑 가방을 입혀 보세요', icons: ['👗', '🎀', '👜'], need: s => [has(s, 'dress'), has(s, 'hat'), has(s, 'bag')] },
-  { title: '🌸 분홍분홍 데이', say: '분홍색 옷을 세 개 입혀 보세요', dots: '#ffb3cf', need: s => colorNeed(s, 'pink') },
+  { title: '🌸 분홍분홍 데이', say: '분홍색 옷을 두 개 입혀 보세요', dots: '#ffb3cf', need: s => colorNeed(s, 'pink') },
   { title: '🧺 소풍 가는 날', say: '소풍 가는 날! 모자랑 가방이랑 신발을 입혀 보세요', icons: ['🎀', '👜', '👟'], need: s => [has(s, 'hat'), has(s, 'bag'), has(s, 'shoes')] },
-  { title: '🐥 노랑노랑 데이', say: '노란색 옷을 세 개 입혀 보세요', dots: '#ffe066', need: s => colorNeed(s, 'yellow') },
+  { title: '🐥 노랑노랑 데이', say: '노란색 옷을 두 개 입혀 보세요', dots: '#ffe066', need: s => colorNeed(s, 'yellow') },
   { title: '❄️ 눈 오는 날', say: '눈 오는 날! 겉옷이랑 긴 바지랑 신발을 입혀 보세요', icons: ['🧥', '👖', '👟'], need: s => [has(s, 'outer'), LONGP.includes(s.worn.bottom), has(s, 'shoes')] },
-  { title: '🐳 파랑파랑 데이', say: '파란색 옷을 세 개 입혀 보세요', dots: '#9fcbff', need: s => colorNeed(s, 'blue') },
-  { title: '💜 보라보라 데이', say: '보라색 옷을 세 개 입혀 보세요', dots: '#cdbbff', need: s => colorNeed(s, 'purple') },
+  { title: '🐳 파랑파랑 데이', say: '파란색 옷을 두 개 입혀 보세요', dots: '#9fcbff', need: s => colorNeed(s, 'blue') },
+  { title: '💜 보라보라 데이', say: '보라색 옷을 두 개 입혀 보세요', dots: '#cdbbff', need: s => colorNeed(s, 'purple') },
 ];
 function drawMission() {
   const M = MISSIONS[S.mi], ok = M.need(S), el = $('mission');
-  el.innerHTML = `<button class="spk" id="spk" aria-label="읽어 주기">🔊</button><div class="mt"><b>${M.title}</b><div class="mi">${[0, 1, 2].map(i => `<span class="mc ${ok[i] ? 'ok' : ''}" ${M.dots ? `style="background:${M.dots}"` : ''}>${M.dots ? '' : M.icons[i]}${ok[i] ? '<i>✔</i>' : ''}</span>`).join('')}</div></div><span class="stars">⭐ ${S.stars}</span>`;
+  el.innerHTML = `<button class="spk" id="spk" aria-label="읽어 주기">🔊</button><div class="mt"><b>${M.title}</b><div class="mi">${ok.map((_, i) => `<span class="mc ${ok[i] ? 'ok' : ''}" ${M.dots ? `style="background:${M.dots}"` : ''}>${M.dots ? '' : M.icons[i]}${ok[i] ? '<i>✔</i>' : ''}</span>`).join('')}</div></div><span class="stars">⭐ ${S.stars}</span>`;
   $('spk').onclick = () => speak(M.say);
 }
 function burst() {
