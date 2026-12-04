@@ -1,0 +1,8 @@
+// 인형 옷입히기: 마을과 따로 올리는 Cloudflare 프로젝트 설정 (프로젝트 이름은 doll-game 이어야 함)
+{
+  "name": "doll-game",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./"
+  }
+}
