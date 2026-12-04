@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .yay{position:absolute;left:50%;top:40%;background:#fff;border-radius:28px;padding:14px 24px;font-size:28px;font-weight:900;color:#ff5c98;box-shadow:0 8px 30px rgba(255,92,152,.45);animation:yay 2.2s ease-out forwards;z-index:6;white-space:nowrap}
 @keyframes yay{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .lock{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.55);font-size:20px;opacity:.65;z-index:4}
-.lock.hold{animation:hold 1.2s linear forwards}
+.lock.key{left:58px;font-size:22px;opacity:.9;background:rgba(255,236,150,.8)}
 @keyframes hold{from{box-shadow:0 0 0 0 #ff5c98 inset;background:#fff}to{box-shadow:0 0 0 24px #ff5c98 inset;background:#fff}}
 .dollwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-end;padding:4px 0 0}
 #doll{height:100%;max-width:100%}
@@ -82,7 +82,8 @@ input{-webkit-user-select:text;user-select:text}
     <span class="deco" style="left:12px;top:100px">💗</span>
     <span class="deco" style="right:14px;top:160px">💗</span>
     <span class="deco" style="right:12px;bottom:70px">✨</span>
-    <button class="lock" id="lock" aria-label="부모님 메뉴(길게 누르기)">🔒</button>
+    <button class="lock" id="lock" aria-label="부모님 메뉴">🔒</button>
+    <button class="lock key" id="keybtn" aria-label="선물 열쇠">🔑</button>
     <div class="dollwrap"><svg id="doll" viewBox="44 0 212 496"><g id="dg" filter="url(#st)"></g></svg></div>
   </div>
   <div class="panel">
@@ -254,7 +255,7 @@ const VIEW = { hat: '74 14 152 96', top: '76 160 148 152', dress: '62 160 176 23
 // ===================== 선물 그림 (잠긴 pack.enc: 직접 그린 인형·옷 그림) =====================
 // pack = [4바이트 머리글 길이][머리글 JSON][PNG들...]. 풀면 이 기기(IndexedDB)에 저장해 두고 다음부터 그대로 씀
 let SH = null;
-const SHCOLOR = { h_y: 'yellow', h_p: 'pink', h_b: 'blue', t_hood: 'yellow', t_tee: 'pink', t_sweat: 'cream', d_sailor: 'blue', d_sailor_y: 'yellow', d_pina: 'blue', d_tulle: 'pink', o_jacket: 'blue', o_cardi: 'cream', o_vest: 'pink', b_shorts: 'yellow', b_jeans: 'blue', b_cargo: 'pink', b_legg: 'cream', b_skirt: 'yellow', s_y: 'yellow', s_p: 'pink', s_b: 'blue', s_boots: 'yellow', g_pack: 'yellow', g_cross: 'pink' };
+const SHCOLOR = { h_y: 'yellow', h_p: 'pink', h_b: 'blue', t_hood: 'yellow', t_tee: 'pink', t_sweat: 'cream', d_sailor: 'rainbow', t_sweat_y: 'yellow', d_sailor_y: 'yellow', d_pina: 'blue', d_tulle: 'pink', o_jacket: 'blue', o_cardi: 'cream', o_vest: 'pink', b_shorts: 'yellow', b_jeans: 'blue', b_cargo: 'pink', b_legg: 'cream', b_skirt: 'yellow', s_y: 'yellow', s_p: 'pink', s_b: 'blue', s_boots: 'yellow', g_pack: 'yellow', g_cross: 'pink' };
 const shOn = () => !!(SH && S.sheetOn);
 const idb = (mode, fn) => new Promise((ok, no) => {
   const q = indexedDB.open('dollgame', 1);
@@ -287,7 +288,12 @@ async function loadStoredPack() {
   try { const buf = await idb('readonly', st => st.get('pack')); if (!buf) return; installPack(buf); if (S.sheetOn === undefined) S.sheetOn = true; Object.keys(WORN_SAVED).forEach(c => { if (WORN_SAVED[c] && BY[WORN_SAVED[c]] && !S.worn[c]) S.worn[c] = WORN_SAVED[c]; }); fixWorn(); all(false); } catch (e) { /* 저장된 게 없으면 기본 그림 */ }
 }
 // 그리는 순서: 인형 → 잠옷 → 원피스/바지 → 신발 → 상의 → 겉옷(자켓) → 가방 → 모자.  겉옷은 가방만 빼고 항상 제일 바깥
-const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''); return SH.doll + (W.bottom || W.dress ? '' : SH.pjb) + (W.top || W.dress ? '' : SH.pjt) + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + g(W.hat); };
+const faceOverlay = () => {
+  if (!(S.userPhoto && S.photoOn && S.photo)) return '';
+  const k = S.zoom / 100, w = 132 * k, h = 164 * k, cx = 155 + S.ox * 1.2, cy = 152 + S.oy * 1.2;
+  return `<clipPath id="fcl"><ellipse cx="155" cy="150" rx="68" ry="84"/></clipPath><g clip-path="url(#fcl)"><image href="${S.photo}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></g><ellipse cx="155" cy="150" rx="68" ry="84" fill="none" stroke="#fff" stroke-width="3"/>`;
+};
+const sheetDoll = () => { const W = S.worn, g = id => (id ? BY[id].svg : ''); return SH.doll + faceOverlay() + (W.bottom || W.dress ? '' : SH.pjb) + (W.top || W.dress ? '' : SH.pjt) + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + g(W.hat); };
 const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 const WORN0 = () => ({ hat: null, top: null, dress: null, bottom: null, outer: null, shoes: null, bag: null });
 const KEY = 'dollgame.v1';
@@ -366,7 +372,7 @@ function dollSVG() {
     + g(W.dress || W.bottom) + g(W.shoes) + g(W.top) + g(W.outer) + g(W.bag) + head(sk, hc) + hf + ((W.dress && BY[W.dress].over) || '') + g(W.hat);
 }
 function drawDoll(animate) {
-  const sh = shOn(); $('doll').setAttribute('viewBox', sh ? '-10 -80 345 840' : '44 0 212 496'); sh ? $('dg').removeAttribute('filter') : $('dg').setAttribute('filter', 'url(#st)');
+  $('keybtn').style.display = SH ? 'none' : ''; const sh = shOn(); $('doll').setAttribute('viewBox', sh ? '-10 -80 345 840' : '44 0 212 496'); sh ? $('dg').removeAttribute('filter') : $('dg').setAttribute('filter', 'url(#st)');
   $('dg').innerHTML = dollSVG();
   if (animate) { const st = $('stage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
 }
@@ -399,14 +405,19 @@ let pendingYes = null;
 function showModal(html) { closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal'; m.innerHTML = `<div class="box">${html}</div>`; $('app').appendChild(m); }
 function closeModal() { const m = $('modal'); if (m) m.remove(); }
 function confirmBox(msg, fn) { pendingYes = fn; showModal(`<div class="big">${msg}</div><div class="row"><button class="pbtn yes" data-act="yes">✔</button><button class="pbtn no" data-act="close">✖</button></div>`); }
+function openKey() {
+  showModal(`<h3>🔑 선물 열쇠</h3>
+<div class="row"><input id="giftkey" placeholder="열쇠 글자를 입력하세요" autocomplete="off"><button class="pbtn" data-act="giftgo">🎁 열기</button></div>
+<small>열쇠를 맞게 넣으면 선물 그림이 열려요. 몇 초 걸려요.</small>
+<div class="row"><button class="pbtn no" data-act="close">닫기</button></div>`);
+}
 function openParent() {
   showModal(`<h3>👨‍👩‍👧 부모님 메뉴</h3>
 <div class="row"><label class="pbtn">📷 내 얼굴 사진 고르기<input type="file" accept="image/*" id="pfile" hidden></label></div>
 <small>사진은 이 기기 안에서만 쓰고, 서버로 보내지 않아요.</small>
-${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중 (누르면 인형 얼굴)' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">사진 지우기</button></div>
+${S.photo && (!shOn() || S.userPhoto) ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중 (누르면 인형 얼굴)' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">사진 지우기</button></div>
 <div class="row"><label>크기 <input type="range" id="pzoom" min="70" max="220" value="${S.zoom}"></label><label>좌우 <input type="range" id="pox" min="-40" max="40" value="${S.ox}"></label><label>상하 <input type="range" id="poy" min="-40" max="40" value="${S.oy}"></label></div>` : ''}
-<div class="row"><input id="giftkey" placeholder="🎁 선물 암호를 입력하세요" autocomplete="off"><button class="pbtn" data-act="giftgo">🎁 선물 열기</button></div>
-<small>선물 암호를 입력하고 '선물 열기'를 누르면 아이 얼굴이 기본 얼굴이 돼요. (선물 링크를 붙여 넣어도 돼요)</small>
+<small>🔑 선물 열쇠는 화면 왼쪽 아래 🔑 버튼을 눌러 주세요.</small>
 ${SH ? `<div class="row"><button class="pbtn ${S.sheetOn ? 'on' : ''}" data-act="sheet">${S.sheetOn ? '✔ 선물 그림 쓰는 중 (누르면 기본 그림)' : '🎁 선물 그림 쓰기'}</button></div>` : ''}
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
@@ -414,7 +425,8 @@ ${SH ? `<div class="row"><button class="pbtn ${S.sheetOn ? 'on' : ''}" data-act=
 <div class="row"><button class="pbtn no" data-act="close">닫기</button></div>
 <small>버전 ${VERSION}</small>`);
 }
-function setPhotoFromImage(img) {
+function setPhotoFromImage(img, user) {
+  S.userPhoto = !!user;
   const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
   const x = c.getContext('2d'); x.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 320, 320);
   S.photo = c.toDataURL('image/jpeg', .88);
@@ -426,14 +438,14 @@ function setPhotoFromImage(img) {
 }
 function loadPhoto(file) {
   const url = URL.createObjectURL(file), img = new Image();
-  img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); openParent(); };
+  img.onload = () => { setPhotoFromImage(img, true); URL.revokeObjectURL(url); openParent(); };
   img.src = url;
 }
 function toast(t, ms = 3200) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), ms); }
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '11';
+const VERSION = '12';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
@@ -528,9 +540,8 @@ $('rand').onclick = () => {
 };
 // 부모님 메뉴: 🔒를 1.2초 동안 꾹 누르면 열림
 {
-  const lock = $('lock'); let hold = null;
-  lock.addEventListener('pointerdown', () => { lock.classList.add('hold'); hold = setTimeout(() => { lock.classList.remove('hold'); openParent(); }, 1200); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => lock.addEventListener(ev, () => { clearTimeout(hold); lock.classList.remove('hold'); }));
+  $('lock').addEventListener('click', openParent);
+  $('keybtn').addEventListener('click', openKey);
 }
 
 let WORN_SAVED = Object.assign({}, S.worn);
