@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <title>인형 옷입히기</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -55,6 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .actions{display:flex;gap:10px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ffe3ee}
 .actions button{flex:1;border:0;border-radius:18px;padding:14px 4px;background:#ffe9f2;font-weight:900;font-size:17px}
 .actions button.primary{background:#ff7fb0;color:#fff}
+.toast{position:absolute;left:50%;top:80px;transform:translateX(-50%);background:#fff;color:#ff5c98;font-weight:900;font-size:22px;padding:14px 22px;border-radius:24px;box-shadow:0 8px 28px rgba(255,92,152,.45);z-index:40;white-space:nowrap}
 .modal{position:absolute;inset:0;background:rgba(90,50,70,.6);display:flex;align-items:center;justify-content:center;z-index:30;padding:12px}
 .box{background:#fff;border-radius:24px;padding:16px;width:min(100%,430px);max-height:92%;overflow:auto;text-align:center}
 .box h3{margin:0 0 10px;font-size:20px}
@@ -327,10 +329,10 @@ function drawDoll(animate) {
 }
 const tileSVG = (cat, it) => `<svg viewBox="${VIEW[cat]}"><g filter="url(#st)">${it.svg}</g></svg>`;
 function drawPanel() {
-  $('tabs').innerHTML = CATS.map(c => `<button class="tab ${S.tab === c.k ? 'on' : ''}" data-tab="${c.k}"><span class="em">${c.e}</span>${c.n}</button>`).join('');
+  const vis = CATS.filter(c => !(c.k === 'look' && S.photoOn && S.photo)); if (!vis.some(c => c.k === S.tab)) S.tab = 'hat';
+  $('tabs').innerHTML = vis.map(c => `<button class="tab ${S.tab === c.k ? 'on' : ''}" data-tab="${c.k}"><span class="em">${c.e}</span>${c.n}</button>`).join('');
   const grid = $('grid');
   if (S.tab === 'look') {
-    if (S.photoOn && S.photo) { grid.innerHTML = `<button class="bigbtn" data-act="pdoll">🙂 인형 얼굴로 바꾸기</button>`; return; }
     const sk = SKINS[S.skin], hc = HCOL[S.hairColor];
     grid.innerHTML = `<div class="sec">머리 모양</div>` + HAIRSTYLES.map(h => {
       const [hb, hf] = hairParts(h.id, hc);
@@ -358,25 +360,41 @@ function openParent() {
   showModal(`<h3>👨‍👩‍👧 부모님 메뉴</h3>
 <div class="row"><label class="pbtn">📷 내 얼굴 사진 고르기<input type="file" accept="image/*" id="pfile" hidden></label></div>
 <small>사진은 이 기기 안에서만 쓰고, 서버로 보내지 않아요.</small>
-${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">사진 지우기</button></div>
+${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data-act="ptoggle">${S.photoOn ? '✔ 사진 얼굴 쓰는 중 (누르면 인형 얼굴)' : '사진 얼굴 쓰기'}</button><button class="pbtn" data-act="pdel">사진 지우기</button></div>
 <div class="row"><label>크기 <input type="range" id="pzoom" min="70" max="220" value="${S.zoom}"></label><label>좌우 <input type="range" id="pox" min="-40" max="40" value="${S.ox}"></label><label>상하 <input type="range" id="poy" min="-40" max="40" value="${S.oy}"></label></div>` : ''}
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
 <div class="row"><button class="pbtn" data-act="stars0">⭐ 별 0개로</button></div>
 <div class="row"><button class="pbtn no" data-act="close">닫기</button></div>`);
 }
+function setPhotoFromImage(img) {
+  const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
+  const x = c.getContext('2d'); x.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 320, 320);
+  S.photo = c.toDataURL('image/jpeg', .88);
+  // 얼굴 가운데에서 '피부색다운' 점만 골라 평균을 냄 (머리카락·이·입술·배경은 빼기)
+  let r = 0, g = 0, b = 0, k = 0; const d = x.getImageData(60, 110, 200, 150).data;
+  for (let i = 0; i < d.length; i += 4) { const R = d[i], G = d[i + 1], B = d[i + 2]; if (R > 110 && R < 250 && R > G && G > B && R - B > 25 && R - G < 60) { r += R; g += G; b += B; k++; } }
+  S.photoSkin = k > 300 ? '#' + [r, g, b].map(v => Math.min(255, Math.round(v / k * 1.04)).toString(16).padStart(2, '0')).join('') : null;
+  S.photoOn = true; S.zoom = 100; S.ox = 0; S.oy = 0; all(true);
+}
 function loadPhoto(file) {
   const url = URL.createObjectURL(file), img = new Image();
-  img.onload = () => {
-    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
-    const x = c.getContext('2d'); x.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 320, 320);
-    S.photo = c.toDataURL('image/jpeg', .88);
-    let r = 0, g = 0, b = 0, k = 0; // 볼 근처 색을 읽어서 몸 색을 얼굴에 맞춤
-    [[64, 186], [220, 186]].forEach(([px, py]) => { const d = x.getImageData(px, py, 36, 36).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; k++; } });
-    S.photoSkin = '#' + [r, g, b].map(v => Math.round(v / k).toString(16).padStart(2, '0')).join('');
-    S.photoOn = true; S.zoom = 100; S.ox = 0; S.oy = 0; URL.revokeObjectURL(url); all(true); openParent();
-  };
+  img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); openParent(); };
   img.src = url;
+}
+function toast(t) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), 3200); }
+// 🎁 선물 링크(주소 뒤 #gift=열쇠)를 열면 잠겨 있던 얼굴(face.enc)을 풀어서 이 기기의 기본 얼굴로 저장. 열쇠는 서버로 안 가고, 풀고 나면 주소창에서 지움
+async function openGift() {
+  const m = /[#&]gift=([\w-]+)/.exec(location.hash); if (!m) return;
+  try {
+    const buf = new Uint8Array(await (await fetch('face.enc')).arrayBuffer());
+    const raw = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+    const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' })), img = new Image();
+    img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); history.replaceState(null, '', location.pathname + location.search); S.tab = 'hat'; drawPanel(); toast('🎁 선물이 도착했어요!'); speak('선물이 도착했어요!'); };
+    img.src = url;
+  } catch (e) { /* 열쇠가 틀리면 아무 일도 없어요 */ }
 }
 function save() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 -10 240 510" width="720" height="1530"><defs>${DEFS}</defs><rect x="30" y="-10" width="240" height="510" fill="#ffc4da"/><g filter="url(#st)">${dollSVG()}</g></svg>`;
@@ -393,7 +411,7 @@ function act(a) {
     case 'yes': closeModal(); if (pendingYes) { const f = pendingYes; pendingYes = null; f(); } break;
     case 'ptoggle': S.photoOn = !S.photoOn; all(true); openParent(); break;
     case 'pdel': S.photo = null; S.photoOn = false; S.photoSkin = null; all(true); openParent(); break;
-    case 'pdoll': S.photoOn = false; all(true); break;
+    case 'pdoll': S.photoOn = false; all(true); openParent(); break;
     case 'voice': S.voice = !S.voice; persist(); openParent(); break;
     case 'sound': S.sound = !S.sound; persist(); openParent(); break;
     case 'stars0': S.stars = 0; persist(); drawMission(); openParent(); break;
@@ -433,7 +451,7 @@ $('rand').onclick = () => {
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => lock.addEventListener(ev, () => { clearTimeout(hold); lock.classList.remove('hold'); }));
 }
 
-drawDoll(false); drawPanel(); drawMission();
+drawDoll(false); drawPanel(); drawMission(); openGift();
 </script>
 </body>
 </html>
