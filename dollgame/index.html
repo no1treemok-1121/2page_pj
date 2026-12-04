@@ -369,7 +369,8 @@ ${S.photo ? `<div class="row"><button class="pbtn ${S.photoOn ? 'on' : ''}" data
 <div class="row"><button class="pbtn" data-act="save">📸 코디 사진 저장</button></div>
 <div class="row"><button class="pbtn ${S.voice ? 'on' : ''}" data-act="voice">🗣 읽어 주기 ${S.voice ? 'ON' : 'OFF'}</button><button class="pbtn ${S.sound ? 'on' : ''}" data-act="sound">🔔 효과음 ${S.sound ? 'ON' : 'OFF'}</button></div>
 <div class="row"><button class="pbtn" data-act="stars0">⭐ 별 0개로</button></div>
-<div class="row"><button class="pbtn no" data-act="close">닫기</button></div>`);
+<div class="row"><button class="pbtn no" data-act="close">닫기</button></div>
+<small>버전 ${VERSION}</small>`);
 }
 function setPhotoFromImage(img) {
   const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
@@ -386,31 +387,38 @@ function loadPhoto(file) {
   img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); openParent(); };
   img.src = url;
 }
-function toast(t) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), 3200); }
+function toast(t, ms = 3200) { const o = document.createElement('div'); o.className = 'toast'; o.textContent = t; $('app').appendChild(o); setTimeout(() => o.remove(), ms); }
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+const VERSION = '5';
+// 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function unlockFace(pass) {
+  let why = 'start';
   try {
-    const buf = new Uint8Array(await (await fetch('face.enc')).arrayBuffer());
-    if (buf[0] !== 2) return false;
+    if (!(window.crypto && crypto.subtle)) { why = 'secure'; throw 0; }
+    why = 'fetch'; const res = await fetch('face.enc', { cache: 'no-store' }); if (!res.ok) throw 0;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    why = 'format'; if (buf[0] !== 2) throw 0;
+    why = 'derive';
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(1, 17), iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
-    const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
+    why = 'decrypt'; const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(17, 29) }, key, buf.slice(29));
+    why = 'image'; const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' }));
     await new Promise((ok, no) => { const img = new Image(); img.onload = () => { setPhotoFromImage(img); URL.revokeObjectURL(url); ok(); }; img.onerror = no; img.src = url; });
     S.tab = 'hat'; drawPanel(); toast('🎁 선물이 도착했어요!'); speak('선물이 도착했어요!');
-    return true;
-  } catch (e) { return false; }
+    return { ok: true };
+  } catch (e) { return { ok: false, why }; }
 }
+const failMsg = r => r.why === 'decrypt' ? '🎁 암호가 맞지 않아요. 글자를 다시 확인해 주세요' : `🎁 열지 못했어요 (코드: ${r.why}). 크롬으로 다시 열어 보세요`;
 // 선물 링크(주소 뒤 #gift=암호)로 열면 자동으로 풀고, 주소창에서 암호를 지움. 안 맞으면 알려 줌
 async function openGift() {
   const m = /[#&]gift=([^&]+)/.exec(location.hash); if (!m) return;
   let pass = m[1]; try { pass = decodeURIComponent(pass); } catch (e) { /* 그대로 */ }
   toast('🎁 선물을 여는 중…');
-  const ok = await unlockFace(pass);
+  const r = await unlockFace(pass);
   history.replaceState(null, '', location.pathname + location.search);
-  if (!ok) toast('🎁 암호가 맞지 않아요. 다시 확인해 주세요');
+  if (!r.ok) toast(failMsg(r));
 }
 // 링크 전체를 붙여 넣어도, 암호만 입력해도 됨
 function parseGiftKey(t) { const m = /gift=([^&\s]+)/.exec(t); if (!m) return t; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
@@ -434,7 +442,7 @@ function act(a) {
     case 'sound': S.sound = !S.sound; persist(); openParent(); break;
     case 'stars0': S.stars = 0; persist(); drawMission(); openParent(); break;
     case 'save': save(); break;
-    case 'giftgo': { const k = parseGiftKey(($('giftkey').value || '').trim()); closeModal(); if (!k) { toast('🎁 선물 암호를 입력해 주세요'); break; } toast('🎁 선물을 여는 중…'); unlockFace(k).then(ok => { if (!ok) toast('🎁 암호가 맞지 않아요. 다시 확인해 주세요'); }); break; }
+    case 'giftgo': { const k = parseGiftKey(($('giftkey').value || '').trim()); closeModal(); if (!k) { toast('🎁 선물 암호를 입력해 주세요'); break; } toast('🎁 선물을 여는 중… (몇 초 걸려요)'); unlockFace(k).then(r => { if (!r.ok) toast(failMsg(r)); }); break; }
   }
 }
 
