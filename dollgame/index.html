@@ -159,7 +159,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="gto">사랑하는</div>
     <div class="gname">주은성</div>
     <div class="gsub">세상에 단 하나뿐인<br>은성이만의 인형 옷장</div>
-    <div class="gform"><input id="gatepw" type="password" placeholder="🔑 비밀번호" autocomplete="off"><button id="gatego">🎁 선물 열기</button></div>
+    <div class="gform"><input id="gatepw" type="text" placeholder="🔑 비밀번호를 입력하세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="gatego">🎁 선물 열기</button></div>
     <div class="gerr" id="gateerr"></div>
   </div>
 </div>
@@ -531,7 +531,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '21';
+const VERSION = '22';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
@@ -628,12 +628,12 @@ $('rand').onclick = () => {
 {
   $('lock').addEventListener('click', openParent);
   const go = async () => {
-    const pw = parseGiftKey(($('gatepw').value || '').trim()), er = $('gateerr'); if (!pw) { er.textContent = '비밀번호를 넣어 주세요'; return; }
+    const pw = parseGiftKey(($('gatepw').value || '').replace(/\s+/g, '')), er = $('gateerr'); if (!pw) { er.textContent = '비밀번호를 넣어 주세요'; return; }
     er.textContent = '🎁 선물을 여는 중… (몇 초 걸려요)'; $('gatego').disabled = true;
     const r = await unlockFace(pw); $('gatego').disabled = false;
     if (!r.ok) er.textContent = failMsg(r).replace('🎁 ', ''); else { er.textContent = ''; $('gatepw').value = ''; }
   };
-  $('gatego').addEventListener('click', go); $('gatepw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('gatego').addEventListener('click', go); $('gatepw').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });
 }
 
 let WORN_SAVED = Object.assign({}, S.worn);
