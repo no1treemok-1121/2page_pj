@@ -54,7 +54,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @media (min-width:560px) and (orientation:landscape){
 .app{max-width:1280px;flex-direction:row}
 .stage{flex:1 1 0}
-.panel{flex:0 0 var(--pl,42%);border-radius:24px 0 0 24px;box-shadow:-6px 0 20px rgba(200,80,130,.28)}
+.panel{flex:0 0 var(--pl,34%);border-radius:24px 0 0 24px;box-shadow:-6px 0 20px rgba(200,80,130,.28)}
 .tile svg{height:min(16vh,140px)}
 .tab{width:78px;font-size:14px}
 }
@@ -64,7 +64,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tab{width:78px;font-size:14px}
 }
 @media (orientation:landscape) and (max-height:540px){
-.mission{margin:4px 6px 0;padding:3px 8px 3px 4px;gap:6px}
+.mission{position:absolute;left:6px;top:20px;margin:0;max-width:46%;padding:3px 8px 3px 4px;gap:6px}
+.dollwrap{padding:0}
 .mission b{font-size:13px}
 .mc{width:30px;height:30px;font-size:16px}
 .tile svg{height:min(28vh,100px)}
@@ -531,7 +532,7 @@ function toast(t, ms = 3200) { const o = document.createElement('div'); o.classN
 
 // 암호로 face.enc를 풀어서 얼굴로 씀. 성공하면 true  (형식: [2][salt16][iv12][암호문+태그], PBKDF2 600000번 → AES-256-GCM)
 const norm = t => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const VERSION = '22';
+const VERSION = '23';
 // 성공하면 {ok:true}, 실패하면 {ok:false, why:'단계'} — 어디서 막혔는지 알려 주려고
 async function decFile(name, pass, why) {
   why.v = 'fetch'; const res = await fetch(name, { cache: 'no-store' }); if (!res.ok) throw 0;
@@ -732,7 +733,7 @@ applyBg(); drawStks(); drawFab();
 setTimeout(maybeLetter, 1800);
 
 // 옷 목록 크기 (작게/보통/크게)
-const PANEL = { s: ['38%', '32%'], m: ['50%', '42%'], l: ['60%', '52%'] };
+const PANEL = { s: ['38%', '26%'], m: ['50%', '34%'], l: ['60%', '44%'] };
 function applyPanel() { const v = PANEL[S.panel] || PANEL.m, r = document.documentElement.style; r.setProperty('--pp', v[0]); r.setProperty('--pl', v[1]); }
 applyPanel();
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act^="pn_"]'); if (b) { S.panel = b.dataset.act.slice(3); persist(); applyPanel(); openParent(); } });
